@@ -96,7 +96,27 @@ const TravelAPI = (() => {
     });
   }
 
+  function addExpand(map) {
+    const box = map.getContainer();
+    const btn = L.DomUtil.create('button', 'map-expand');
+    btn.type = 'button';
+    L.DomEvent.disableClickPropagation(btn);
+    const toggle = (on) => {
+      box.classList.toggle('map-expanded', on);
+      document.body.classList.toggle('map-open', on);
+      btn.textContent = on ? '✕' : '⛶';
+      btn.title = on ? 'Close map' : 'Expand map';
+      on ? map.scrollWheelZoom.enable() : map.scrollWheelZoom.disable();
+      setTimeout(() => map.invalidateSize(), 50);
+    };
+    btn.onclick = () => toggle(!box.classList.contains('map-expanded'));
+    document.addEventListener('keydown', (e) => e.key === 'Escape' && box.classList.contains('map-expanded') && toggle(false));
+    toggle(false);
+    new (L.Control.extend({ onAdd: () => btn }))({ position: 'topright' }).addTo(map);
+  }
+
   function addBaseMap(map) {
+    addExpand(map);
     if (window.maplibregl && L.maplibreGL) {
       let layer = null;
       try {

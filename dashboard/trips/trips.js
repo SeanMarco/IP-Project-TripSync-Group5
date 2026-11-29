@@ -119,6 +119,7 @@
     $('#trip-modal-title').textContent = trip ? 'Edit trip' : 'Plan a new trip';
     $('#trip-submit-label').textContent = trip ? 'Save changes' : 'Save trip';
     $('#trip-reset').hidden = !!trip;
+    $('#trip-start').min = trip ? '' : today();
     $('#trip-modal').hidden = false;
     document.body.classList.add('modal-open');
     $('#trip-destination').focus();

@@ -31,6 +31,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let isSubmitting = false;
 
+  const verifyForm = $("verify-form");
+  const verifyCode = $("verify-code");
+  const resendButton = $("resend-code");
+  let pendingEmail = "";
+  let resendTimer = null;
+
   // ==========================================
   // MESSAGES
   // ==========================================
@@ -60,6 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     loginForm.classList.toggle("hidden", !isLogin);
     signupForm.classList.toggle("hidden", isLogin);
+    verifyForm.classList.add("hidden");
 
     loginTab.classList.toggle("active", isLogin);
     signupTab.classList.toggle("active", !isLogin);
@@ -245,6 +252,55 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ==========================================
+  // EMAIL VERIFICATION HELPERS
+  // ==========================================
+
+  function startResendCooldown(seconds = 60) {
+    clearInterval(resendTimer);
+    let left = seconds;
+    resendButton.disabled = true;
+    resendButton.textContent = `Resend code (${left}s)`;
+
+    resendTimer = setInterval(() => {
+      left--;
+      if (left <= 0) {
+        clearInterval(resendTimer);
+        resendButton.disabled = false;
+        resendButton.textContent = "Resend code";
+      } else {
+        resendButton.textContent = `Resend code (${left}s)`;
+      }
+    }, 1000);
+  }
+
+  function showVerifyStep(email) {
+    pendingEmail = email;
+    loginForm.classList.add("hidden");
+    signupForm.classList.add("hidden");
+    verifyForm.classList.remove("hidden");
+    verifyCode.value = "";
+    verifyCode.focus();
+
+    if (authSubtitle) {
+      authSubtitle.textContent = `Enter the 6-digit code we sent to ${email}.`;
+    }
+
+    startResendCooldown();
+  }
+
+  function backToLogin(email, message) {
+    signupForm.reset();
+
+    if (strengthBar) strengthBar.style.width = "0%";
+    if (strengthText) strengthText.textContent = "Use at least 8 characters";
+
+    setMode("login");
+    loginEmail.value = email;
+    loginPassword.value = "";
+    showMessage(message, "success");
+  }
+
+  // ==========================================
   // SIGN UP
   // ==========================================
 
@@ -325,41 +381,22 @@ document.addEventListener("DOMContentLoaded", () => {
         throw new Error("The account could not be created. Please try again.");
       }
 
-      // Email confirmation must be OFF in Supabase
-      // for a new signup to return a session immediately.
-      if (!data.session) {
-        showMessage(
-          "Supabase created no active session. Check that Confirm email is OFF in your Supabase Email provider settings."
-        );
+      // Supabase returns a user with no identities when the email is already registered.
+      if (data.user.identities && data.user.identities.length === 0) {
+        showMessage("This email is already registered. Try logging in instead.");
         return;
       }
 
-      // Save the email before clearing the signup form.
-      const registeredEmail = email;
-
-      // End the signup session so the user can log in manually.
-      const { error: logoutError } = await client.auth.signOut();
-
-      if (logoutError) {
-        console.warn("Could not clear signup session:", logoutError.message);
+      // Confirm email OFF: a session comes back immediately, no code needed.
+      if (data.session) {
+        await client.auth.signOut();
+        backToLogin(email, "Account created successfully! You can now log in.");
+        return;
       }
 
-      signupForm.reset();
-
-      if (strengthBar) strengthBar.style.width = "0%";
-      if (strengthText) {
-        strengthText.textContent = "Use at least 8 characters";
-      }
-
-      setMode("login");
-
-      loginEmail.value = registeredEmail;
-      loginPassword.value = "";
-
-      showMessage(
-        "Account created successfully! You can now log in.",
-        "success"
-      );
+      // Confirm email ON: no session until the emailed code is verified.
+      showVerifyStep(email);
+      showMessage("We sent a 6-digit code to your email.", "success");
     } catch (error) {
       console.error("Signup failed:", error);
 
@@ -381,6 +418,87 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       isSubmitting = false;
       setLoading(button, false, "Creating account...", "Create Account");
+    }
+  });
+
+  // ==========================================
+  // VERIFY EMAIL CODE
+  // ==========================================
+
+  verifyForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    if (isSubmitting) return;
+
+    clearMessage();
+
+    const token = verifyCode.value.replace(/\s/g, "");
+
+    if (!/^\d{6,10}$/.test(token)) {
+      showMessage("Enter the code from your email.");
+      verifyCode.focus();
+      return;
+    }
+
+    const button = verifyForm.querySelector('button[type="submit"]');
+
+    isSubmitting = true;
+    setLoading(button, true, "Verifying...", "Verify Email");
+
+    try {
+      const client = getSupabaseClient();
+
+      const { error } = await client.auth.verifyOtp({
+        email: pendingEmail,
+        token,
+        type: "signup"
+      });
+
+      if (error) throw error;
+
+      // End the verification session so the user logs in manually,
+      // same as the original sign-up flow.
+      await client.auth.signOut();
+
+      backToLogin(pendingEmail, "Email verified! You can now log in.");
+    } catch (error) {
+      console.error("Verification failed:", error);
+
+      const message = (error.message || "").toLowerCase();
+
+      if (message.includes("expired") || message.includes("invalid")) {
+        showMessage("That code is invalid or has expired. Request a new one.");
+      } else {
+        showMessage(error.message || "Couldn't verify your email. Try again.");
+      }
+    } finally {
+      isSubmitting = false;
+      setLoading(button, false, "Verifying...", "Verify Email");
+    }
+  });
+
+  resendButton.addEventListener("click", async () => {
+    if (!pendingEmail) return;
+
+    clearMessage();
+    resendButton.disabled = true;
+
+    try {
+      const client = getSupabaseClient();
+
+      const { error } = await client.auth.resend({
+        type: "signup",
+        email: pendingEmail
+      });
+
+      if (error) throw error;
+
+      showMessage("A new code is on its way.", "success");
+      startResendCooldown();
+    } catch (error) {
+      console.error("Resend failed:", error);
+      showMessage(error.message || "Couldn't resend the code. Try again soon.");
+      resendButton.disabled = false;
     }
   });
 
@@ -439,8 +557,16 @@ document.addEventListener("DOMContentLoaded", () => {
       if (
         error.message?.toLowerCase().includes("email not confirmed")
       ) {
+        try {
+          await getSupabaseClient().auth.resend({ type: "signup", email });
+        } catch (resendError) {
+          console.warn("Could not resend code:", resendError.message);
+        }
+
+        showVerifyStep(email);
         showMessage(
-          "This account requires email confirmation. Turn off Confirm email in Supabase, or confirm this account before logging in."
+          "Your email isn't verified yet. We sent you a new code.",
+          "success"
         );
       } else {
         showMessage(error.message || "Unable to log in. Please try again.");

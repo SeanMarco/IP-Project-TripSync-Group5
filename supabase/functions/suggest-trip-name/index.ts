@@ -43,6 +43,7 @@ Deno.serve(async (req) => {
   const travelers = whole(body.travelers, 1, 99);
   const title = clean(body.title, 80);
   const tagline = clean(body.tagline, 120);
+  const avoid = (Array.isArray(body.avoid) ? body.avoid : []).map((a: unknown) => clean(a, 120)).filter(Boolean).slice(0, 30);
   if (!destination) return reply({ error: "Destination is required." }, 400);
 
   const trip = [
@@ -55,8 +56,10 @@ Deno.serve(async (req) => {
 
   const prompt = `You name trips for a travel planning app.
 Suggest 3 short, catchy trip names (2 to 5 words each) and a one-line tagline (max 8 words) for each.
+Base every suggestion on what this place is really known for: its landmarks, nature, food, culture, festivals or local words. Each of the 3 should use a different idea. Avoid generic names like "${destination} Getaway" or "Escape to ${destination}".
 If a trip name is given, keep it and write 3 different taglines that fit it.
 ${trip}
+${avoid.length ? `Do not repeat or closely copy any of these earlier suggestions:\n- ${avoid.join("\n- ")}` : ""}
 Reply only with JSON in this format: [{"name": "...", "tagline": "..."}]`;
 
   const models = [Deno.env.get("GEMINI_MODEL") ?? "gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"];

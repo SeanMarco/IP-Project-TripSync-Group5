@@ -274,6 +274,33 @@
           </button>
         </form>
 
+        <!-- Email verification form -->
+        <form id="verify-form" class="hidden" novalidate>
+          <div class="input-group">
+            <i class="fa-solid fa-key input-icon"></i>
+            <input
+              type="text"
+              id="verify-code"
+              placeholder="6-digit code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="10"
+              aria-label="Verification code"
+              required
+            >
+          </div>
+
+          <button class="primary-button" type="submit">
+            <span>Verify Email</span>
+            <i class="fa-solid fa-arrow-right"></i>
+          </button>
+
+          <p class="switch-prompt">
+            Didn't get the code?
+            <button type="button" id="resend-code">Resend code</button>
+          </p>
+        </form>
+
         <!-- Social login -->
         <div class="divider">
           <span></span>

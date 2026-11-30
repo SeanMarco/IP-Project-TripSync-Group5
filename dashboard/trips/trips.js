@@ -25,7 +25,7 @@
   const tripDays = (t) => Math.round((parseDate(t.end_date) - parseDate(t.start_date)) / 86400000) + 1;
   const isPast = (t) => t.status === 'completed' || t.end_date < today();
   const isNow = (t) => !isPast(t) && t.start_date <= today();
-  const group = (t) => (isPast(t) ? 'past' : isNow(t) ? 'now' : 'upcoming');
+  const group = (t) => (isPast(t) ? 'completed' : isNow(t) ? 'ongoing' : 'planning');
   const shortDate = (s) => parseDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const STATUS = { planning: 'Planning', booked: 'Booked', saved: 'Saved', completed: 'Completed' };
 
@@ -64,13 +64,8 @@
 
   function render() {
     const upcoming = trips.filter((t) => !isPast(t));
-    const nowCount = trips.filter(isNow).length;
     $('#count-all').textContent = trips.length;
-    $('#count-now').textContent = nowCount;
-    $('#count-upcoming').textContent = upcoming.length - nowCount;
-    $('#count-past').textContent = trips.length - upcoming.length;
-    $('#tab-now').hidden = !nowCount;
-    if (filter === 'now' && !nowCount) filter = 'all';
+    ['planning', 'ongoing', 'completed'].forEach((g) => ($(`#count-${g}`).textContent = trips.filter((t) => group(t) === g).length));
     $('#nav-trip-count').textContent = upcoming.length;
     $('#nav-trip-count').hidden = !upcoming.length;
 
@@ -90,7 +85,7 @@
       return `
       <article class="trip-card${isPast(t) ? ' is-past' : ''}${isNow(t) ? ' is-now' : ''}">
         <div class="trip-card-photo${cover ? '' : ' photo-fallback'}"${cover}>
-          ${isNow(t) ? '<span class="mini-status status-now">● Happening now</span>' : isPast(t) ? '<span class="mini-status status-completed">✓ Finished</span>' : `<span class="mini-status status-${esc(t.status)}">${STATUS[t.status] || 'Planning'}</span>`}
+          ${isNow(t) ? '<span class="mini-status status-now">● Ongoing</span>' : isPast(t) ? '<span class="mini-status status-completed">✓ Completed</span>' : `<span class="mini-status status-${esc(t.status)}">${STATUS[t.status] || 'Planning'}</span>`}
         </div>
         <div class="trip-card-body">
           <h3>${esc(t.title)}</h3>
@@ -119,6 +114,7 @@
     $('#trip-modal-title').textContent = trip ? 'Edit trip' : 'Plan a new trip';
     $('#trip-submit-label').textContent = trip ? 'Save changes' : 'Save trip';
     $('#trip-reset').hidden = !!trip;
+    $('#trip-start').min = trip ? '' : today();
     $('#trip-modal').hidden = false;
     document.body.classList.add('modal-open');
     $('#trip-destination').focus();

@@ -3,33 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2c93d6" />
+  <meta name="theme-color" content="#2F80ED" />
   <title>TripSync — Itinerary</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../dashboard.css" />
-  <link rel="stylesheet" href="../trips/trips.css" />
-  <link rel="stylesheet" href="itinerary.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <link rel="stylesheet" href="../dashboard.css?v=n2c" />
+  <link rel="stylesheet" href="../trips/trips.css?v=n2c" />
+  <link rel="stylesheet" href="itinerary.css?v=n2c" />
+  <link rel="stylesheet" href="../../assets/theme.css?v=n2c" />
 </head>
 <body>
   <div class="app-shell top-layout">
     <header class="top-nav">
       <div class="top-nav-inner">
-        <a class="brand" href="../dashboard.html" aria-label="TripSync home"><span class="brand-mark">✦</span><span>Trip<span class="brand-light">Sync</span></span></a>
+        <a class="brand" href="../dashboard.html" aria-label="TripSync home"><img class="brand-logo" src="../../assets/logo-mark.svg" alt="" width="36" height="36" /><span class="brand-word">Trip<span class="brand-light">Sync</span></span></a>
         <nav class="top-links" aria-label="Main navigation">
-          <a class="top-link" href="../dashboard.html">Overview</a>
-          <a class="top-link" href="../trips/trips.html">My trips <span class="nav-count" id="nav-trip-count" hidden>0</span></a>
-          <a class="top-link active" href="../itinerary/itinerary.html" aria-current="page">Itinerary</a>
-          <a class="top-link" href="../budget/budget.html">Budget</a>
-          <a class="top-link" href="../nearby/nearby.html">Where to go</a>
-          <a class="top-link" href="../saved/saved.html">Saved</a>
-          <a class="top-link" href="../dashboard.html#destinations">Explore</a>
+          <a class="top-link" data-nav="overview" href="../dashboard.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span class="nav-label">Overview</span></a>
+          <a class="top-link" data-nav="trips" href="../trips/trips.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"/><path d="M3.5 12.5h17"/></svg><span class="nav-label">Trips </span><span class="nav-count" id="nav-trip-count" hidden>0</span></a>
+          <a class="top-link active" aria-current="page" data-nav="itinerary" href="../itinerary/itinerary.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h3M8 17h6"/></svg><span class="nav-label">Itinerary</span></a>
+          <a class="top-link" data-nav="nearby" href="../nearby/nearby.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="nav-label">Where to Go</span></a>
+          <a class="top-link" data-nav="saved" href="../saved/saved.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5s-7.5-4.6-7.5-9.7A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4c0 5.1-7.5 9.7-7.5 9.7z"/></svg><span class="nav-label">Saved</span></a>
         </nav>
         <div class="top-actions">
           <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" type="button"><span class="moon">☾</span><span class="sun">☀</span></button>
-          <span class="top-greeting">Good day, <strong id="top-name">Traveler</strong></span>
+          <span class="top-greeting"><small>Signed in as</small><strong id="top-name">Traveler</strong></span>
           <span class="avatar avatar-small" id="top-avatar">TS</span>
           <button class="icon-button logout-icon" id="logout-button" type="button" aria-label="Log out" title="Log out">↪</button>
         </div>
@@ -37,57 +39,155 @@
     </header>
 
     <main class="main-content">
-      <section class="welcome-row">
-        <div>
-          <h1>Day by <span>day.</span></h1>
-          <p class="trip-summary" id="trip-summary"></p>
-        </div>
-        <div class="itinerary-actions">
-          <select class="trip-select" id="trip-select" aria-label="Choose a trip"></select>
-          <button class="primary-button" id="add-item-btn" type="button"><span>＋</span> Add item</button>
-        </div>
+      <section class="trip-banner" id="trip-banner">
+        <svg class="banner-art" viewBox="0 0 360 150" aria-hidden="true"><circle cx="250" cy="58" r="30" fill="#FF6B5B"/><path d="M120 150C170 95 220 88 270 112S340 120 380 96V150Z" fill="#2F80ED"/><path d="M60 150C130 120 190 128 250 140S330 132 380 124V150Z" fill="#1C64C9"/><path d="M300 112 304 70M304 70C290 66 282 72 278 80M304 70C318 64 328 70 332 78M304 70C300 58 306 50 314 48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+        <p class="banner-tag" id="banner-tag"></p>
+        <h1 id="banner-title">Day by day</h1>
+        <p class="trip-summary" id="trip-summary"></p>
+        <div class="banner-progress" id="banner-progress" aria-hidden="true"></div>
       </section>
 
+      <div class="itinerary-toolbar">
+        <select class="trip-select" id="trip-select" aria-label="Choose a trip"></select>
+        <div class="itinerary-actions">
+          <button class="ghost-button" id="add-stay-btn" type="button">🛏 Add stay</button>
+          <button class="primary-button" id="add-item-btn" type="button"><span>＋</span> Add activity</button>
+        </div>
+      </div>
+
+      <div class="itin-layout">
+        <div class="itin-main">
+      <div class="plan-panels single" id="plan-panels" hidden>
+        <section class="panel" id="stays-panel" aria-labelledby="stays-title">
+          <div class="panel-heading"><div><h2 id="stays-title">Where you're staying <span class="heading-count" id="stay-count">0</span></h2></div><button class="text-link link-button" id="stay-add-link" type="button">＋ Add stay</button></div>
+          <div class="stay-alerts" id="stay-alerts"></div>
+          <div class="stay-list" id="stay-list"></div>
+        </section>
+      </div>
+
+      <div class="view-bar" id="view-bar" hidden>
+        <div class="trip-filters" id="view-tabs">
+          <button class="filter-tab active" type="button" data-view="days" aria-pressed="true">By day</button>
+          <button class="filter-tab" type="button" data-view="timeline" aria-pressed="false">Timeline</button>
+        </div>
+        <nav class="day-strip" id="day-strip" aria-label="Jump to a day"></nav>
+      </div>
+
       <section class="days" id="days"></section>
+      <section class="timeline-view" id="timeline-view" hidden></section>
+        </div>
+
+        <aside class="itin-side" id="itin-side" hidden>
+          <div class="map-box side-map" id="side-map"></div>
+          <p class="side-note" id="side-map-note"></p>
+          <section>
+            <h2 class="side-title" id="side-day-title">Today</h2>
+            <div class="side-weather" id="side-weather"></div>
+          </section>
+          <section>
+            <h2 class="side-title">Where you're staying</h2>
+            <div class="side-stay" id="side-stay"></div>
+          </section>
+          <section>
+            <h2 class="side-title">Saved nearby</h2>
+            <div class="side-saved" id="side-saved"></div>
+          </section>
+          <button class="ghost-button" id="side-route" type="button">🗺 Directions for this day</button>
+        </aside>
+      </div>
     </main>
   </div>
 
   <div class="modal" id="item-modal" hidden role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
     <div class="modal-card">
       <div class="modal-head">
-        <div><h2 id="item-modal-title">Add to itinerary</h2></div>
+        <div><h2 id="item-modal-title">Add activity</h2></div>
         <button class="modal-close" id="item-modal-close" type="button" aria-label="Close">✕</button>
       </div>
       <p class="form-error" id="item-form-error" role="alert" hidden></p>
       <form id="item-form" novalidate>
         <div class="form-grid">
           <div class="field full"><label for="item-title">What's the plan?</label><input type="text" id="item-title" placeholder="e.g. Island hopping tour" maxlength="100" required /></div>
-          <div class="field full"><label for="item-place">Place <small>(optional)</small></label><input type="text" id="item-place" placeholder="e.g. Nalusuan Island, Kawasan Falls" maxlength="120" /></div>
+          <div class="field"><label for="item-place">Place <small>(optional)</small></label><input type="text" id="item-place" placeholder="e.g. Kawasan Falls" maxlength="120" /></div>
+          <div class="field"><label for="item-address">Address <small>(optional)</small></label><input type="text" id="item-address" placeholder="Street, area" maxlength="200" /></div>
           <div class="field full"><label for="item-date">Day</label><select id="item-date" required></select></div>
           <div class="field"><label for="item-time">Starts <small>(optional)</small></label><input type="time" id="item-time" /></div>
           <div class="field"><label for="item-end">Ends <small>(optional)</small></label><input type="time" id="item-end" /></div>
+          <div class="field full"><label>Duration</label><p class="field-static" id="item-duration">Add start and end times</p></div>
           <div class="field full"><label>Type <small>(optional)</small></label>
             <div class="tag-picker" id="tag-picker">
-              <button type="button" data-tag="Flight">✈ Flight</button>
-              <button type="button" data-tag="Hotel">🛏 Hotel</button>
-              <button type="button" data-tag="Food">🍜 Food</button>
-              <button type="button" data-tag="Activity">⛰ Activity</button>
-              <button type="button" data-tag="Transport">🚌 Transport</button>
-              <button type="button" data-tag="Other">✦ Other</button>
+              <button type="button" data-tag="Activity" aria-pressed="false">⛰ Activity</button>
+              <button type="button" data-tag="Food" aria-pressed="false">🍜 Food</button>
+              <button type="button" data-tag="Sightseeing" aria-pressed="false">📸 Sightseeing</button>
+              <button type="button" data-tag="Shopping" aria-pressed="false">🛍 Shopping</button>
+              <button type="button" data-tag="Other" aria-pressed="false">✦ Other</button>
             </div>
           </div>
+          <div class="field full"><label for="item-notes">Notes <small>(optional)</small></label><textarea id="item-notes" rows="2" maxlength="1000"></textarea></div>
         </div>
         <div class="modal-actions">
           <button class="ghost-button" id="item-cancel" type="button">Cancel</button>
-          <button class="primary-button" id="item-submit" type="submit"><span>＋</span> <b id="item-submit-label">Add item</b></button>
+          <button class="primary-button" id="item-submit" type="submit"><span>＋</span> <b id="item-submit-label">Add activity</b></button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="modal" id="stay-modal" hidden role="dialog" aria-modal="true" aria-labelledby="stay-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div><h2 id="stay-modal-title">Add stay</h2><p class="trip-summary">Where are you sleeping, and which nights?</p></div>
+        <button class="modal-close" id="stay-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="form-error" id="stay-form-error" role="alert" hidden></p>
+      <form id="stay-form" novalidate>
+        <div class="form-grid">
+          <div class="field full"><label for="stay-name">Hotel or place name</label>
+            <div class="suggest-wrap">
+              <input type="text" id="stay-name" maxlength="120" placeholder="e.g. Hotel Lumina" autocomplete="off" required />
+              <ul class="suggest-list" id="stay-suggest" role="listbox" hidden></ul>
+            </div>
+            <small class="field-hint" id="stay-locate-hint">Start typing and pick your hotel from the list.</small>
+          </div>
+          <div class="field full"><label for="stay-address">Address</label><input type="text" id="stay-address" maxlength="200" placeholder="Fills in when you pick a hotel" /></div>
+          <div class="field"><label for="stay-in">Check-in</label><input type="date" id="stay-in" required /></div>
+          <div class="field"><label for="stay-out">Check-out</label><input type="date" id="stay-out" required /></div>
+          <div class="field full"><p class="field-static" id="stay-nights">Pick the dates to see the nights.</p></div>
+        </div>
+        <div class="modal-actions">
+          <button class="ghost-button" id="stay-cancel" type="button">Cancel</button>
+          <button class="primary-button" id="stay-submit" type="submit"><span>＋</span> <b id="stay-submit-label">Add stay</b></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="route-modal" hidden role="dialog" aria-modal="true" aria-labelledby="route-modal-title">
+    <div class="modal-card route-card">
+      <div class="modal-head">
+        <div><h2 id="route-modal-title">Directions</h2><p class="trip-summary" id="route-sub"></p></div>
+        <button class="modal-close" id="route-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="tag-picker" id="route-profiles">
+        <button type="button" data-profile="foot">🚶 Walk</button>
+        <button type="button" data-profile="bike">🚲 Bike</button>
+        <button type="button" data-profile="car">🚗 Drive</button>
+      </div>
+      <div class="map-box route-map" id="route-map"></div>
+      <p class="route-result" id="route-result" role="status"></p>
+      <div class="route-links" id="route-links"></div>
     </div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../supabase/supabase-config.js"></script>
-  <script src="itinerary.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
+  <script src="../../supabase/supabase-config.js?v=n2c"></script>
+  <script src="../common.js?v=n2c"></script>
+  <script src="../travel-api.js?v=n2c"></script>
+  <script src="../trip-data.js?v=n2c"></script>
+  <script src="itinerary.js?v=n2c"></script>
 </body>
 </html>

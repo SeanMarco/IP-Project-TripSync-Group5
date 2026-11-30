@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2F80ED" />
+  <title>TripSync | Privacy Policy</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
+  <link rel="stylesheet" href="style.css?v=n2c">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="../assets/theme.css?v=n2c" />
+</head>
+<body>
+  <main class="page reset-page">
+    <section class="auth-section">
+      <div class="auth-card legal-card">
+        <div class="auth-brand">
+          <div class="auth-logo"><img src="../assets/logo-mark.svg" alt="" width="64" height="64" /></div>
+          <h2>Privacy Policy</h2>
+          <p>TripSync is a student project for Integrative Programming. Last updated November 25, 2026.</p>
+        </div>
+        <div class="legal-text">
+          <h3>What we store</h3>
+          <p>Your name and email address, and the trips, itinerary plans, stays, checklist items and saved places you add. Your password is handled by Supabase and is never visible to the team.</p>
+          <h3>How it is protected</h3>
+          <p>Data is stored in Supabase (PostgreSQL). Row level security means each account can only read and change its own records.</p>
+          <h3>Outside services</h3>
+          <p>To show maps, weather, places, rates and holidays, your browser sends the destination name or map location to Open-Meteo, OpenStreetMap, OpenFreeMap, Wikipedia, Countries GraphQL, Frankfurter and Nager.Date. When you press ✨ Suggest, the destination and trip details are sent to Google Gemini. "My location" is only used in your browser to find nearby places and is not saved.</p>
+          <h3>What we don't do</h3>
+          <p>We don't sell your data, show ads or track you across other websites.</p>
+          <h3>Deleting your data</h3>
+          <p>Deleting a trip hides it from your account. To remove your whole account and all its data, contact the TripSync team.</p>
+        </div>
+        <p class="switch-prompt"><a href="index.html" class="back-link"><i class="fa-solid fa-arrow-left"></i> Back to login</a></p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

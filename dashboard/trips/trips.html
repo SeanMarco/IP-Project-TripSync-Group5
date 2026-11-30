@@ -3,32 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2c93d6" />
+  <meta name="theme-color" content="#2F80ED" />
   <title>TripSync — My Trips</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../dashboard.css" />
-  <link rel="stylesheet" href="trips.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../dashboard.css?v=n2c" />
+  <link rel="stylesheet" href="trips.css?v=n2c" />
+  <link rel="stylesheet" href="../../assets/theme.css?v=n2c" />
 </head>
 <body>
   <div class="app-shell top-layout">
     <header class="top-nav">
       <div class="top-nav-inner">
-        <a class="brand" href="../dashboard.html" aria-label="TripSync home"><span class="brand-mark">✦</span><span>Trip<span class="brand-light">Sync</span></span></a>
+        <a class="brand" href="../dashboard.html" aria-label="TripSync home"><img class="brand-logo" src="../../assets/logo-mark.svg" alt="" width="36" height="36" /><span class="brand-word">Trip<span class="brand-light">Sync</span></span></a>
         <nav class="top-links" aria-label="Main navigation">
-          <a class="top-link" href="../dashboard.html">Overview</a>
-          <a class="top-link active" href="../trips/trips.html" aria-current="page">My trips <span class="nav-count" id="nav-trip-count" hidden>0</span></a>
-          <a class="top-link" href="../itinerary/itinerary.html">Itinerary</a>
-          <a class="top-link" href="../budget/budget.html">Budget</a>
-          <a class="top-link" href="../nearby/nearby.html">Where to go</a>
-          <a class="top-link" href="../saved/saved.html">Saved</a>
-          <a class="top-link" href="../dashboard.html#destinations">Explore</a>
+          <a class="top-link" data-nav="overview" href="../dashboard.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span class="nav-label">Overview</span></a>
+          <a class="top-link active" aria-current="page" data-nav="trips" href="../trips/trips.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"/><path d="M3.5 12.5h17"/></svg><span class="nav-label">Trips </span><span class="nav-count" id="nav-trip-count" hidden>0</span></a>
+          <a class="top-link" data-nav="itinerary" href="../itinerary/itinerary.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h3M8 17h6"/></svg><span class="nav-label">Itinerary</span></a>
+          <a class="top-link" data-nav="nearby" href="../nearby/nearby.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="nav-label">Where to Go</span></a>
+          <a class="top-link" data-nav="saved" href="../saved/saved.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5s-7.5-4.6-7.5-9.7A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4c0 5.1-7.5 9.7-7.5 9.7z"/></svg><span class="nav-label">Saved</span></a>
         </nav>
         <div class="top-actions">
           <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" type="button"><span class="moon">☾</span><span class="sun">☀</span></button>
-          <span class="top-greeting">Good day, <strong id="top-name">Traveler</strong></span>
+          <span class="top-greeting"><small>Signed in as</small><strong id="top-name">Traveler</strong></span>
           <span class="avatar avatar-small" id="top-avatar">TS</span>
           <button class="icon-button logout-icon" id="logout-button" type="button" aria-label="Log out" title="Log out">↪</button>
         </div>
@@ -37,18 +37,26 @@
 
     <main class="main-content">
       <section class="welcome-row">
-        <div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PLANS</div><h1>My <span>trips.</span></h1><p class="welcome-subtitle">Every trip you've planned, booked or finished — in one place.</p></div>
+        <div><div class="eyebrow"><span class="eyebrow-dot"></span> YOUR PLANS</div><h1>My <span>trips.</span></h1><p class="welcome-subtitle">Every trip you're planning, on right now or finished — in one place.</p></div>
         <button class="primary-button" id="new-trip-btn" type="button"><span>＋</span> Plan a new trip</button>
       </section>
 
       <div class="trip-toolbar">
-        <div class="trip-filters" role="tablist">
-          <button class="filter-tab active" type="button" data-filter="all">All <b id="count-all">0</b></button>
-          <button class="filter-tab" type="button" data-filter="planning">Planning <b id="count-planning">0</b></button>
-          <button class="filter-tab now-tab" type="button" data-filter="ongoing">● Ongoing <b id="count-ongoing">0</b></button>
-          <button class="filter-tab" type="button" data-filter="completed">Completed <b id="count-completed">0</b></button>
+        <div class="trip-filters" id="trip-filters">
+          <button class="filter-tab active" type="button" data-filter="all" aria-pressed="true">All <b id="count-all">0</b></button>
+          <button class="filter-tab" type="button" data-filter="planning" aria-pressed="false">Planning <b id="count-planning">0</b></button>
+          <button class="filter-tab now-tab" type="button" data-filter="ongoing" aria-pressed="false">● Ongoing <b id="count-ongoing">0</b></button>
+          <button class="filter-tab" type="button" data-filter="completed" aria-pressed="false">Completed <b id="count-completed">0</b></button>
+          <button class="filter-tab" type="button" data-filter="deleted" id="tab-deleted" aria-pressed="false" hidden>Deleted <b id="count-deleted">0</b></button>
         </div>
-        <input class="trip-search" id="trip-search" type="search" placeholder="Search trips..." aria-label="Search trips" />
+        <div class="trip-tools">
+          <select class="trip-sort" id="trip-sort" aria-label="Sort trips">
+            <option value="soonest">Soonest first</option>
+            <option value="latest">Latest first</option>
+            <option value="name">Name A–Z</option>
+          </select>
+          <input class="trip-search" id="trip-search" type="search" placeholder="Search trips..." aria-label="Search trips" />
+        </div>
       </div>
 
       <section class="trips-grid" id="trips-grid"></section>
@@ -66,17 +74,16 @@
       <p class="form-error" id="trip-form-error" role="alert" hidden></p>
       <form id="trip-form" novalidate>
         <div class="form-grid">
-          <div class="field"><label for="trip-destination">Destination</label><input type="text" id="trip-destination" placeholder="e.g. Bali" maxlength="80" required /></div>
+          <div class="field"><label for="trip-destination">Destination</label><div class="suggest-wrap"><input type="text" id="trip-destination" placeholder="e.g. Bali" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="dest-suggestions" required /><ul class="suggest-list" id="dest-suggestions" role="listbox" hidden></ul></div></div>
           <div class="field"><label for="trip-country">Country</label><input type="text" id="trip-country" placeholder="e.g. Indonesia" maxlength="80" /></div>
           <div class="field full"><small class="field-hint" id="dest-hint">Type a destination and the country fills in by itself.</small></div>
           <div class="field full"><div class="field-head"><label for="trip-title">Trip name</label><button class="ai-button" id="ai-suggest" type="button">✨ Suggest</button></div><input type="text" id="trip-title" placeholder="e.g. Island escape" maxlength="80" required /><div class="ai-chips" id="ai-chips" hidden></div></div>
           <div class="field full"><div class="field-head"><label for="trip-tagline">Tagline <small>(optional)</small></label><button class="ai-button" id="ai-suggest-tagline" type="button">✨ Suggest</button></div><input type="text" id="trip-tagline" placeholder="e.g. Sunsets, temples &amp; slow mornings" maxlength="120" /><div class="ai-chips" id="ai-tagline-chips" hidden></div></div>
           <div class="field"><label for="trip-start">Start date</label><input type="date" id="trip-start" required /></div>
           <div class="field"><label for="trip-end">End date</label><input type="date" id="trip-end" required /></div>
-          <div class="field"><label for="trip-travelers">Travelers</label><input type="number" id="trip-travelers" value="1" min="1" max="99" step="1" /></div>
-          <div class="field"><label for="trip-status">Status</label><select id="trip-status"><option value="planning" selected>Planning</option><option value="booked">Booked</option><option value="saved">Saved</option><option value="completed">Completed</option></select></div>
-          <div class="field"><label for="trip-budget">Budget (₱)</label><input type="number" id="trip-budget" min="0" step="0.01" placeholder="0" /></div>
-          <div class="field"><div class="field-head"><label for="trip-cover">Cover photo <small>(optional)</small></label><button class="ai-button wiki-button" id="wiki-photo" type="button">📷 Wikipedia</button></div><input type="url" id="trip-cover" placeholder="Paste a link or press 📷" /><img class="cover-preview" id="cover-preview" alt="Cover photo preview" hidden /></div>
+          <div class="field full"><label for="trip-travelers">Travelers</label><input type="number" id="trip-travelers" value="1" min="1" max="99" step="1" /></div>
+          <div class="field full"><label for="trip-notes">Notes <small>(optional)</small></label><textarea id="trip-notes" rows="3" maxlength="2000" placeholder="Visa, packing reminders, who's coming…"></textarea></div>
+          <div class="field full"><div class="field-head"><label for="trip-cover">Cover photo <small>(optional)</small></label><button class="ai-button wiki-button" id="wiki-photo" type="button">📷 Wikipedia</button></div><input type="url" id="trip-cover" placeholder="Paste a link or press 📷" /><img class="cover-preview" id="cover-preview" alt="Cover photo preview" hidden /></div>
         </div>
         <div class="modal-actions">
           <button class="ghost-button reset-button" id="trip-reset" type="button">↺ Start over</button>
@@ -89,9 +96,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../supabase/supabase-config.js"></script>
-  <script src="../travel-api.js"></script>
-  <script src="trips.js"></script>
-  <script src="../trip-ai.js"></script>
+  <script src="../../supabase/supabase-config.js?v=n2c"></script>
+  <script src="../common.js?v=n2c"></script>
+  <script src="../travel-api.js?v=n2c"></script>
+  <script src="../trip-form.js?v=n2c"></script>
+  <script src="trips.js?v=n2c"></script>
+  <script src="../trip-ai.js?v=n2c"></script>
 </body>
 </html>

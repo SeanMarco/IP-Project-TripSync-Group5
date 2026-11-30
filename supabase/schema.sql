@@ -17,7 +17,7 @@ create table if not exists public.trips (
   start_date date not null,
   end_date date not null,
   travelers int not null default 1 check (travelers between 1 and 99),
-  status text not null default 'planning' check (status in ('planning', 'booked', 'saved', 'completed')),
+  status text not null default 'planning' check (status in ('planning', 'ongoing', 'completed')),
   budget numeric(12,2) not null default 0 check (budget >= 0),
   cover_url text,
   latitude double precision,

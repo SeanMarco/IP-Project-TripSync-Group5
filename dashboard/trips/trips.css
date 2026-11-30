@@ -20,10 +20,10 @@
 .trip-card-photo .mini-status{position:absolute;top:12px;left:12px;font-size:9px}
 .status-planning{color:#9b7028;background:#fff4db}
 .status-booked{color:#fff;background:var(--blue)}
-.status-saved{color:#1f76b0;background:#e8f4fb}
+.status-saved{color:var(--blue-dark);background:var(--blue-soft)}
 .status-completed{color:#fff;background:var(--red)}
 .trip-card-body{flex:1;padding:15px 16px 8px}
-.trip-card-body h3{font:800 16px Manrope,sans-serif;letter-spacing:-.4px;margin:0 0 4px}
+.trip-card-body h3{font:800 16px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin:0 0 4px}
 .trip-card-place{font-size:11px;font-weight:700;color:var(--blue);margin:0 0 6px}
 .trip-card-tagline{font-size:11px;color:var(--muted);margin:0 0 6px}
 .trip-card-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:10px;font-size:10px;color:var(--muted)}
@@ -47,3 +47,12 @@
 .now-tab.active{background:var(--red);color:#fff}
 .now-link{display:inline-flex;margin-top:10px;font-size:12px;font-weight:800;color:var(--red)}
 .now-link:hover{text-decoration:underline}
+/* Sort, deleted trips */
+.trip-tools{display:flex;gap:8px;align-items:center}
+.trip-sort{height:42px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:12px;font-weight:600;outline:none}
+.trip-sort:focus{border-color:var(--blue)}
+.trip-card.is-deleted .trip-card-photo{filter:grayscale(1);opacity:.7}
+.status-deleted{color:#fff;background:#75839a}
+@media(max-width:700px){.trip-filters{overflow-x:auto}.filter-tab{flex:none}.trip-tools{width:100%}.trip-tools .trip-search{flex:1;width:auto;min-width:0}}
+.trip-card-notes{font-size:11px;color:var(--muted);margin:0 0 6px;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ghost-button.primary-ghost{color:var(--blue);border-color:#bfe0f5}

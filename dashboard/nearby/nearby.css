@@ -4,7 +4,7 @@
 .stay-pin{width:42px;height:42px;flex:none;display:grid;place-items:center;border-radius:12px;background:#fdeaea;font-size:20px}
 .stay-now div{display:grid;gap:2px;min-width:0}
 .stay-now small{font-size:11px;color:var(--muted)}
-.stay-now strong{font:800 17px Manrope,sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stay-now strong{font:800 17px 'Plus Jakarta Sans',sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .origin-chips,.radius-chips{display:flex;flex-wrap:wrap;gap:6px}
 .origin-chips button,.radius-chips button{height:34px;padding:0 13px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:600;transition:.2s}
 .origin-chips button:hover:not(:disabled),.radius-chips button:hover{border-color:var(--blue)}
@@ -25,17 +25,17 @@
 
 .near-map{height:340px;border-radius:14px;border:1px solid var(--line);overflow:hidden}
 .near-map[hidden]{display:none}
-.near-pin span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue);border:2px solid #fff;color:#fff;font:800 11px 'DM Sans',sans-serif;box-shadow:0 3px 8px rgba(8,40,66,.35)}
+.near-pin span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue);border:2px solid #fff;color:#fff;font:800 11px 'Plus Jakarta Sans',sans-serif;box-shadow:0 3px 8px rgba(8,40,66,.35)}
 
 .near-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 14px}
-.near-toolbar h2{margin:0;font:800 20px Manrope,sans-serif;letter-spacing:-.4px}
+.near-toolbar h2{margin:0;font:800 20px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px}
 .near-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .near-grid .empty-note{grid-column:1/-1}
 .near-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .near-photo{position:relative;height:140px;background-size:cover;background-position:center}
 .near-no{position:absolute;top:10px;left:10px;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:800;border:2px solid #fff}
 .near-body{flex:1;display:grid;align-content:start;gap:4px;padding:13px 15px}
-.near-body strong{font:800 15px Manrope,sans-serif;color:var(--ink)}
+.near-body strong{font:800 15px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
 .near-desc{font-size:12px;color:var(--muted)}
 .near-dist{font-size:11px;font-weight:700;color:var(--blue)}
 .near-actions{display:flex;gap:6px;padding:0 15px 15px}
@@ -56,3 +56,17 @@
 .near-save:hover{border-color:var(--red);color:var(--red)}
 .near-save.is-saved{background:#fdeaea;border-color:var(--red);color:var(--red)}
 [data-theme="dark"] .near-save.is-saved{background:#3a1a1d}
+
+/* Discover: categories and search */
+.discover-bar{display:grid;gap:10px;margin-top:22px}
+.category-chips{display:flex;gap:6px;overflow-x:auto;padding:2px}
+.category-chips button{flex:none;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:700;transition:.2s}
+.category-chips button:hover{border-color:var(--blue)}
+.category-chips button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.near-search{display:flex;gap:8px}
+.near-search input{flex:1;min-width:0;height:42px;padding:0 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;outline:none}
+.near-search input:focus{border-color:var(--blue)}
+.near-meta{font-size:11px;color:var(--muted)}
+.near-stars{color:#d99a00;font-size:12px;letter-spacing:1px}
+.near-kind{position:absolute;right:10px;top:10px;padding:3px 8px;border-radius:12px;background:rgba(13,22,32,.6);color:#fff;font-size:10px;font-weight:700}
+#near-sort{height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600}

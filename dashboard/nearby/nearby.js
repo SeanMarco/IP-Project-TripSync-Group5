@@ -1,7 +1,5 @@
 (() => {
-  const $ = (selector) => document.querySelector(selector);
-  const client = typeof supabaseClient !== 'undefined' ? supabaseClient : null;
-  const preview = new URLSearchParams(location.search).get('preview') === '1';
+  const { $, esc } = TS;
 
   let user = null;
   let trips = [];
@@ -9,18 +7,15 @@
   let center = null;
   let origin = null;
   let radius = 5000;
+  let group = 'landmark';
   let places = [];
   let saved = [];
   let map = null;
   let layer = null;
-  let toastTimer;
+  let loadToken = 0;
 
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const pad2 = (n) => String(n).padStart(2, '0');
-  const todayStr = () => {
-    const d = new Date();
-    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  };
+  const GROUP_LABEL = { landmark: 'Landmark', attraction: 'Attraction', restaurant: 'Restaurant', hotel: 'Hotel', shopping: 'Shopping', park: 'Outdoors', other: 'Place', search: 'Search result' };
+  const SAVE_CATEGORY = { landmark: 'attraction', attraction: 'attraction', restaurant: 'restaurant', hotel: 'hotel' };
 
   function distanceKm(a, b) {
     const rad = (x) => (x * Math.PI) / 180;
@@ -29,181 +24,200 @@
   }
 
   function howFar(km) {
-    if (km < 1) return `${Math.round(km * 1000)} m · ~${Math.max(1, Math.round((km / 5) * 60))} min walk`;
-    if (km <= 2.5) return `${km.toFixed(1)} km · ~${Math.round((km / 5) * 60)} min walk`;
-    return `${km.toFixed(1)} km · ~${Math.round((km / 25) * 60) + 5} min ride`;
-  }
-
-  function showToast(message) {
-    const toast = $('#toast');
-    toast.textContent = message;
-    toast.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toast.classList.remove('show'), 2800);
-  }
-
-  function setUserName(name) {
-    const parts = name.trim().split(/\s+/);
-    $('#top-name').textContent = parts[0];
-    $('#top-avatar').textContent = (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+    if (km < 1) return `${Math.round(km * 1000)} m away · ~${Math.max(1, Math.round((km / 5) * 60))} min walk`;
+    if (km <= 2.5) return `${km.toFixed(1)} km away · ~${Math.round((km / 5) * 60)} min walk`;
+    return `${km.toFixed(1)} km away in a straight line`;
   }
 
   async function init() {
-    if (!client) return showToast('Supabase config was not loaded.');
-    const { data } = await client.auth.getSession();
-    if (!data.session) {
-      if (!preview) location.replace('../../index/index.html');
-      return renderEmpty();
-    }
-    user = data.session.user;
-    const meta = user.user_metadata || {};
-    setUserName([meta.first_name, meta.last_name].filter(Boolean).join(' ') || user.email.split('@')[0]);
-
-    const { data: rows, error } = await client.from('trips').select('*').is('deleted_at', null).order('start_date', { ascending: true });
-    if (error) return showToast(error.message);
-    trips = rows;
+    user = await TS.requireUser();
+    if (!user) return renderEmpty();
+    trips = (await TS.loadTrips()) || [];
     if (!trips.length) return renderEmpty();
-    const { data: spots } = await client.from('saved_places').select('id, name, destination').not('latitude', 'is', null);
+    const { data: spots } = await TS.client.from('saved_places').select('id, name, destination');
     saved = spots || [];
-
-    const today = todayStr();
-    const wanted = new URLSearchParams(location.search).get('trip');
-    const first = trips.find((t) => t.id === wanted)
-      || trips.find((t) => t.start_date <= today && t.end_date >= today)
-      || trips.find((t) => t.end_date >= today)
-      || trips[trips.length - 1];
     $('#trip-select').innerHTML = trips.map((t) => `<option value="${esc(t.id)}">${esc(t.title)} · ${esc(t.destination)}</option>`).join('');
-    selectTrip(first.id);
+    selectTrip(TS.pickTrip(trips).id);
   }
 
   function renderEmpty() {
     $('#stay-panel').hidden = true;
     $('#near-map').hidden = true;
     $('#trip-select').hidden = true;
-    $('#near-grid').innerHTML = '<div class="empty-note"><strong>No trips yet</strong>Plan a trip first, then come here to find places to visit.<br><a class="text-link" href="../trips/trips.html">Go to My trips →</a></div>';
+    $('#near-grid').innerHTML = '<div class="empty-note"><strong>No trips yet</strong>Plan a trip first, then come here to find places to visit.<br><a class="text-link" href="../trips/trips.html">Go to Trips →</a></div>';
   }
 
   async function selectTrip(id) {
     trip = trips.find((t) => t.id === id);
     $('#trip-select').value = id;
-    history.replaceState(null, '', `?trip=${encodeURIComponent(id)}`);
+    TS.rememberTrip(id);
     $('#near-summary').textContent = `Places worth visiting around ${[trip.destination, trip.country].filter(Boolean).join(', ')}.`;
     $('#stay-input').value = '';
     $('#stay-results').hidden = true;
+    $('#near-count').textContent = 'Finding places…';
 
-    const place = trip.latitude != null ? { lat: trip.latitude, lng: trip.longitude } : await TravelAPI.geocode(trip.destination, trip.country || '');
+    const [place, stays] = await Promise.all([
+      trip.latitude != null ? { lat: Number(trip.latitude), lng: Number(trip.longitude) } : TravelAPI.geocode(trip.destination, trip.country || ''),
+      TS.client.from('accommodations').select('name, latitude, longitude, check_in, check_out').eq('trip_id', id).not('latitude', 'is', null)
+    ]);
+    if (trip.id !== id) return;
+    trip.stays = stays.data || [];
     center = place ? { type: 'center', lat: place.lat, lng: place.lng, label: `${trip.destination} city center` } : null;
-    const stay = stayOrigin();
-    if (!center && !stay) {
-      $('#origin-label').textContent = `Couldn't find ${trip.destination} on the map`;
-      $('#near-grid').innerHTML = '<div class="empty-note"><strong>Location not found</strong>Type where you\'re staying above to search around it.</div>';
-      return renderStay();
-    }
-    origin = stay || center;
+    origin = stayOrigin() || center;
     renderStay();
+    if (!origin) {
+      $('#origin-label').textContent = `Couldn't find ${trip.destination} on the map`;
+      $('#near-count').textContent = 'Places nearby';
+      $('#near-grid').innerHTML = '<div class="empty-note"><strong>Location not found</strong>Type where you\'re staying above to search around it.</div>';
+      return;
+    }
     loadPlaces();
   }
 
   function stayOrigin() {
-    return trip.stay_lat != null ? { type: 'stay', lat: trip.stay_lat, lng: trip.stay_lng, label: trip.stay_name } : null;
+    const today = TS.today();
+    const booked = trip.stays?.find((s) => s.check_in <= today && today < s.check_out) || trip.stays?.[0];
+    if (booked) return { type: 'stay', lat: Number(booked.latitude), lng: Number(booked.longitude), label: booked.name };
+    return trip.stay_lat != null ? { type: 'stay', lat: Number(trip.stay_lat), lng: Number(trip.stay_lng), label: trip.stay_name } : null;
   }
 
   function renderStay() {
+    const stay = stayOrigin();
     $('#origin-label').textContent = origin ? origin.label : '—';
-    $('#origin-stay').disabled = trip.stay_lat == null;
+    $('#origin-stay').disabled = !stay;
     $('#stay-clear').hidden = trip.stay_lat == null;
-    document.querySelectorAll('#origin-chips button').forEach((b) => b.classList.toggle('active', b.dataset.origin === origin?.type));
+    document.querySelectorAll('#origin-chips button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.origin === origin?.type);
+      b.setAttribute('aria-pressed', b.dataset.origin === origin?.type);
+    });
   }
+
+  const savedSpot = (p) => saved.find((s) => s.name === p.name && s.destination === trip.destination);
 
   async function loadPlaces() {
+    const token = ++loadToken;
     $('#near-count').textContent = 'Finding places…';
     $('#near-grid').innerHTML = '<div class="empty-note">Looking around…</div>';
-    const found = await TravelAPI.nearby(origin.lat, origin.lng, radius);
+    const [base, extra] = await Promise.all([
+      (group === 'landmark' ? TravelAPI.nearby(origin.lat, origin.lng, radius) : TravelAPI.placesByCategory(origin.lat, origin.lng, radius, group)).catch(() => null),
+      TravelAPI.morePlaces(origin.lat, origin.lng, radius, group)
+    ]);
+    if (token !== loadToken) return;
+    const found = base || extra.length ? TravelAPI.mergePlaces(base || [], extra) : null;
     if (!found) {
+      places = [];
       $('#near-count').textContent = 'Places nearby';
-      $('#near-grid').innerHTML = '<div class="empty-note"><strong>Couldn\'t load places</strong>Check your connection and try again.</div>';
+      $('#near-grid').innerHTML = '<div class="empty-note"><strong>Couldn\'t load places</strong>The map service didn\'t answer. Check your connection, or try again in a minute.</div>';
       return drawMap();
     }
-    places = found.map((p) => ({ ...p, km: distanceKm(origin, p) })).sort((a, b) => a.km - b.km);
-    $('#near-count').textContent = `${places.length} place${places.length === 1 ? '' : 's'} within ${radius / 1000} km`;
-    $('#near-grid').innerHTML = places.length
-      ? places.map((p, i) => `
-        <article class="near-card">
-          <div class="near-photo${p.photo ? '' : ' photo-fallback'}"${p.photo ? ` style="background-image:url('${esc(p.photo)}')"` : ''}><span class="near-no">${i + 1}</span></div>
-          <div class="near-body">
-            <strong>${esc(p.name)}</strong>
-            ${p.description ? `<span class="near-desc">${esc(p.description)}</span>` : ''}
-            <span class="near-dist">${howFar(p.km)}</span>
-          </div>
-          <div class="near-actions">
-            <a class="ghost-button" href="https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions ↗</a>
-            <button class="ghost-button" type="button" data-add="${p.id}">＋ Itinerary</button>
-            <button class="near-save${savedSpot(p) ? ' is-saved' : ''}" type="button" data-save="${p.id}" aria-label="Save ${esc(p.name)}">${savedSpot(p) ? '♥' : '♡'}</button>
-            <a class="near-wiki" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="Read about ${esc(p.name)} on Wikipedia">W</a>
-          </div>
-        </article>`).join('')
-      : `<div class="empty-note"><strong>No well-known places within ${radius / 1000} km</strong>Try a bigger distance.</div>`;
-    drawMap();
+    places = found.map((p) => ({ ...p, group: p.group || group, km: distanceKm(origin, p) })).filter((p) => p.km <= radius / 1000);
+    renderPlaces();
   }
 
-  function drawMap() {
-    if (typeof L === 'undefined') return ($('#near-map').hidden = true);
+  function card(p, i) {
+    const stars = p.stars ? `<span class="near-stars" title="${p.stars}-star hotel (OpenStreetMap)">${'★'.repeat(Math.min(5, Math.round(p.stars)))}</span>` : '';
+    return `
+      <article class="near-card">
+        <div class="near-photo${p.photo ? '' : ' photo-fallback'}"${TS.bgStyle(p.photo)}><span class="near-no">${i + 1}</span><span class="near-kind">${GROUP_LABEL[p.group] || 'Place'}</span></div>
+        <div class="near-body">
+          <strong>${esc(p.name)} ${stars}</strong>
+          ${p.description ? `<span class="near-desc">${esc(p.description)}</span>` : ''}
+          ${p.address ? `<span class="near-meta">📍 ${esc(p.address)}</span>` : ''}
+          ${p.hours ? `<span class="near-meta">🕘 ${esc(p.hours)}</span>` : ''}
+          ${p.phone ? `<span class="near-meta">☎ ${esc(p.phone)}</span>` : ''}
+          <span class="near-dist">${howFar(p.km)}</span>
+        </div>
+        <div class="near-actions">
+          <a class="ghost-button" href="https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions ↗</a>
+          <button class="ghost-button" type="button" data-add="${esc(p.id)}">＋ Itinerary</button>
+          <button class="near-save${savedSpot(p) ? ' is-saved' : ''}" type="button" data-save="${esc(p.id)}" aria-pressed="${!!savedSpot(p)}" aria-label="Save ${esc(p.name)}">${savedSpot(p) ? '♥' : '♡'}</button>
+          <a class="near-wiki" href="${esc(TS.safeUrl(p.website || p.url))}" target="_blank" rel="noopener" aria-label="More about ${esc(p.name)}">${/wikipedia/.test(p.url || '') && !p.website ? 'W' : 'ⓘ'}</a>
+        </div>
+      </article>`;
+  }
+
+  function renderPlaces() {
+    const q = $('#near-query').value.trim().toLowerCase();
+    const popular = $('#near-sort').value === 'popular';
+    const score = (p) => (p.rate || 0) + (p.photo ? 2 : 0) + (/wikipedia|wikidata/.test(p.url || '') ? 3 : 0);
+    const shown = places.filter((p) => !q || [p.name, p.description, p.address].join(' ').toLowerCase().includes(q))
+      .sort((a, b) => (popular ? score(b) - score(a) : 0) || a.km - b.km);
+    $('#near-count').textContent = group === 'search'
+      ? `${TS.plural(shown.length, 'search result')}`
+      : `${TS.plural(shown.length, 'place')} within ${radius / 1000} km${q ? ` matching "${$('#near-query').value.trim()}"` : ''}`;
+    $('#near-grid').innerHTML = shown.length
+      ? shown.map(card).join('')
+      : `<div class="empty-note"><strong>${places.length ? 'Nothing matches that filter' : `No ${GROUP_LABEL[group].toLowerCase()} places found within ${radius / 1000} km`}</strong>${places.length ? 'Press Enter to search the whole city instead.' : 'Try a bigger distance or another category.'}</div>`;
+    drawMap(shown);
+  }
+
+  async function searchCity(event) {
+    event.preventDefault();
+    const q = $('#near-query').value.trim();
+    if (!q || !trip) return;
+    const token = ++loadToken;
+    $('#near-count').textContent = 'Searching…';
+    const results = await TravelAPI.findPlace(`${q}, ${trip.destination}${trip.country ? `, ${trip.country}` : ''}`);
+    if (token !== loadToken) return;
+    if (!results) return ($('#near-count').textContent = 'Search is unavailable right now. Try again in a minute.');
+    group = 'search';
+    setGroupChips();
+    places = results.map((r, i) => ({ id: `search-${i}`, name: r.name.split(',')[0], address: r.name.split(',').slice(1, 4).join(',').trim(), lat: r.lat, lng: r.lng, group: 'search', description: '', url: `https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}`, km: distanceKm(origin || r, r) }));
+    $('#near-query').value = '';
+    renderPlaces();
+  }
+
+  function drawMap(list = places) {
+    if (typeof L === 'undefined' || !origin) return ($('#near-map').hidden = true);
+    $('#near-map').hidden = false;
     if (!map) {
       map = L.map('near-map', { scrollWheelZoom: false }).setView([origin.lat, origin.lng], 13);
       TravelAPI.addBaseMap(map);
+      TS.expandableMap(map, $('#near-map'));
       layer = L.layerGroup().addTo(map);
     }
     layer.clearLayers();
-    L.circleMarker([origin.lat, origin.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#eb2f33', fillOpacity: 1 })
+    L.circleMarker([origin.lat, origin.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#FF6B5B', fillOpacity: 1 })
       .bindPopup(`<b>${esc(origin.label)}</b>`).addTo(layer);
-    places.forEach((p, i) => {
-      L.marker([p.lat, p.lng], { icon: L.divIcon({ className: 'near-pin', html: `<span>${i + 1}</span>`, iconSize: [26, 26] }) })
+    list.forEach((p, i) => {
+      L.marker([p.lat, p.lng], { title: p.name, alt: p.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${i + 1}</span>`, iconSize: [26, 26] }) })
         .bindPopup(`<b>${esc(p.name)}</b><br>${howFar(p.km)}`).addTo(layer);
     });
-    const points = [[origin.lat, origin.lng], ...places.map((p) => [p.lat, p.lng])];
+    const points = [[origin.lat, origin.lng], ...list.map((p) => [p.lat, p.lng])];
     if (points.length > 1) map.fitBounds(points, { padding: [30, 30], maxZoom: 15 });
     else map.setView(points[0], 14);
     setTimeout(() => map.invalidateSize(), 0);
   }
 
-  async function addToItinerary(place) {
-    const today = todayStr();
-    const date = today >= trip.start_date && today <= trip.end_date ? today : trip.start_date;
-    const { error } = await client.from('itinerary_items').insert({
-      user_id: user.id, trip_id: trip.id, title: `Visit ${place.name}`, item_date: date, item_time: null, place: place.name, tag: 'Activity'
+  function setGroupChips() {
+    document.querySelectorAll('#category-chips button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.group === group);
+      b.setAttribute('aria-pressed', b.dataset.group === group);
     });
-    if (error) return showToast(error.message);
-    showToast(`Added "${place.name}" to your itinerary.`);
-    const button = document.querySelector(`[data-add="${place.id}"]`);
-    if (button) {
-      button.textContent = '✓ Added';
-      button.disabled = true;
-    }
   }
 
-  const savedSpot = (p) => saved.find((s) => s.name === p.name && s.destination === trip.destination);
-
-  async function toggleSave(place) {
+  async function toggleSave(place, button) {
     const existing = savedSpot(place);
+    button.disabled = true;
     if (existing) {
-      const { error } = await client.from('saved_places').delete().eq('id', existing.id);
-      if (error) return showToast(error.message);
+      const { error } = await TS.client.from('saved_places').delete().eq('id', existing.id);
+      button.disabled = false;
+      if (error) return TS.toast(error.message);
       saved = saved.filter((s) => s !== existing);
-      showToast(`Removed "${place.name}" from saved places.`);
+      TS.toast(`Removed "${place.name}" from Saved.`);
     } else {
-      const { data, error } = await client.from('saved_places').insert({
-        user_id: user.id, name: place.name, destination: trip.destination, country: trip.country || null,
-        image_url: place.photo, latitude: place.lat, longitude: place.lng
+      const { data, error } = await TS.client.from('saved_places').insert({
+        user_id: user.id, name: place.name, destination: trip.destination, country: trip.country || null, category: SAVE_CATEGORY[place.group] || 'place',
+        image_url: place.photo || null, latitude: place.lat, longitude: place.lng, address: place.address || null, source_url: TS.safeUrl(place.website || place.url) || null
       }).select('id, name, destination').single();
-      if (error) return showToast(/latitude|longitude/.test(error.message) ? 'Run the new saved places SQL in Supabase first.' : error.message);
+      button.disabled = false;
+      if (error) return TS.toast(error.code === '23505' ? 'You already saved this place.' : error.message);
       saved.push(data);
-      showToast(`Saved "${place.name}".`);
+      TS.toast(`Saved "${place.name}".`);
     }
-    const button = document.querySelector(`[data-save="${place.id}"]`);
-    if (button) {
-      button.classList.toggle('is-saved', !existing);
-      button.textContent = existing ? '♡' : '♥';
-    }
+    button.classList.toggle('is-saved', !existing);
+    button.setAttribute('aria-pressed', !existing);
+    button.textContent = existing ? '♡' : '♥';
   }
 
   async function findStay(event) {
@@ -216,61 +230,52 @@
     $('#stay-search').disabled = false;
     const box = $('#stay-results');
     box.hidden = false;
-    box.innerHTML = results?.length
-      ? results.map((r, i) => `<button type="button" data-pick="${i}">${esc(r.name)}</button>`).join('')
-      : '<p>No matches. Try the hotel name plus the street or area.</p>';
+    box.innerHTML = results == null
+      ? '<p>Address search is unavailable right now. Try again in a moment.</p>'
+      : results.length
+        ? results.map((r, i) => `<button type="button" data-pick="${i}">${esc(r.name)}</button>`).join('')
+        : '<p>No matches. Try the hotel name plus the street or area.</p>';
     box.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => saveStay(results[Number(b.dataset.pick)])));
   }
 
   async function saveStay(place) {
-    const name = place.name.split(',').slice(0, 2).join(',').trim();
-    const fields = { stay_name: name, stay_lat: place.lat, stay_lng: place.lng };
-    const { error } = await client.from('trips').update(fields).eq('id', trip.id);
-    if (error) return showToast(error.message.includes('stay_') ? 'Run the "stay" SQL in Supabase first.' : error.message);
+    const fields = { stay_name: place.name.split(',').slice(0, 2).join(',').trim(), stay_lat: place.lat, stay_lng: place.lng };
+    const { error } = await TS.client.from('trips').update(fields).eq('id', trip.id);
+    if (error) return TS.toast(error.message);
     Object.assign(trip, fields);
     $('#stay-results').hidden = true;
     $('#stay-input').value = '';
-    origin = stayOrigin();
+    origin = { type: 'stay', lat: place.lat, lng: place.lng, label: fields.stay_name };
     renderStay();
-    showToast('Saved where you\'re staying.');
+    TS.toast('Showing places near your stay. Add the full booking in Itinerary.');
     loadPlaces();
   }
 
   async function clearStay() {
     const fields = { stay_name: null, stay_lat: null, stay_lng: null };
-    const { error } = await client.from('trips').update(fields).eq('id', trip.id);
-    if (error) return showToast(error.message);
+    const { error } = await TS.client.from('trips').update(fields).eq('id', trip.id);
+    if (error) return TS.toast(error.message);
     Object.assign(trip, fields);
-    if (origin?.type === 'stay') origin = center;
+    if (origin?.type === 'stay') origin = stayOrigin() || center;
     renderStay();
     if (origin) loadPlaces();
   }
 
   function useMyLocation() {
-    if (!navigator.geolocation) return showToast('Your browser can\'t share its location.');
-    showToast('Finding your location…');
+    if (!navigator.geolocation) return TS.toast('Your browser can\'t share its location.');
+    TS.toast('Finding your location…');
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         origin = { type: 'me', lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'Your current location' };
         renderStay();
         loadPlaces();
       },
-      () => showToast('Location access was blocked. Allow it in your browser, or set your stay instead.'),
+      () => TS.toast('Location access was blocked. Allow it in your browser, or set your stay instead.'),
       { enableHighAccuracy: true, timeout: 10000 }
     );
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    $('#theme-toggle').addEventListener('click', () => {
-      const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.theme = theme;
-      localStorage.setItem('theme', theme);
-    });
-    $('#logout-button').addEventListener('click', async () => {
-      await client?.auth.signOut();
-      location.href = '../../index/index.html';
-    });
-
     $('#trip-select').addEventListener('change', (event) => selectTrip(event.target.value));
     $('#stay-form').addEventListener('submit', findStay);
     $('#stay-clear').addEventListener('click', clearStay);
@@ -288,13 +293,33 @@
       if (!button || !origin) return;
       radius = Number(button.dataset.radius);
       document.querySelectorAll('#radius-chips button').forEach((b) => b.classList.toggle('active', b === button));
+      if (group === 'search') group = 'landmark';
+      setGroupChips();
       loadPlaces();
     });
+    $('#category-chips').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-group]');
+      if (!button || !origin) return;
+      group = button.dataset.group;
+      setGroupChips();
+      loadPlaces();
+    });
+    $('#near-query').addEventListener('input', () => places.length && renderPlaces());
+    $('#near-sort').addEventListener('change', () => places.length && renderPlaces());
+    $('#near-search').addEventListener('submit', searchCity);
     $('#near-grid').addEventListener('click', (event) => {
       const add = event.target.closest('[data-add]');
       const save = event.target.closest('[data-save]');
-      if (add) addToItinerary(places.find((p) => String(p.id) === add.dataset.add));
-      if (save) toggleSave(places.find((p) => String(p.id) === save.dataset.save));
+      const find = (id) => places.find((p) => String(p.id) === id);
+      if (add) {
+        const p = find(add.dataset.add);
+        AddToTrip.open({
+          place: { name: p.name, address: p.address, lat: p.lat, lng: p.lng, category: SAVE_CATEGORY[p.group] || p.group },
+          trips, tripId: trip.id,
+          onAdded: () => (add.textContent = '✓ Added')
+        });
+      }
+      if (save) toggleSave(find(save.dataset.save), save);
     });
 
     init();

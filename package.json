@@ -1,4 +1,10 @@
 {
+  "name": "tripsync",
+  "private": true,
+  "scripts": {
+    "start": "npx --yes serve -l 5500 .",
+    "check": "node scripts/check.mjs"
+  },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0"
   }

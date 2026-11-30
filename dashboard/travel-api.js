@@ -12,8 +12,14 @@ const TravelAPI = (() => {
     return cache.get(key);
   };
 
+  const timedFetch = (url, options = {}, ms = 12000) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return fetch(url, { ...options, signal: controller.signal }).finally(() => clearTimeout(timer));
+  };
+
   const getJSON = async (url, options) => {
-    const res = await fetch(url, options);
+    const res = await timedFetch(url, options);
     if (!res.ok) throw new Error(`${res.status} ${url}`);
     return res.json();
   };
@@ -24,19 +30,45 @@ const TravelAPI = (() => {
     return hit ? { name: hit.name, country: hit.country, countryCode: hit.country_code, admin1: hit.admin1, lat: hit.latitude, lng: hit.longitude } : null;
   });
 
+  const usablePhoto = (img, thumb) => (img && !/\.svg$/i.test(img.source)
+    ? (img.width > 1280 && thumb ? thumb.source.replace(/\/\d+px-/, '/1280px-') : img.source)
+    : null);
+
+  const wikiSearch = async (q) => {
+    const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=5'
+      + '&prop=pageimages|extracts|info&piprop=original|thumbnail&pithumbsize=1280&exintro=1&explaintext=1&exsentences=3&inprop=url'
+      + `&gsrsearch=${encodeURIComponent(q)}`;
+    const pages = Object.values((await getJSON(url)).query?.pages || {}).sort((a, b) => a.index - b.index);
+    const hit = pages.find((p) => usablePhoto(p.original));
+    return hit ? { extract: hit.extract, url: hit.fullurl, photo: usablePhoto(hit.original, hit.thumbnail) } : null;
+  };
+
   const wiki = (name, country = '') => memo(`wiki:${name}|${country}`, async () => {
-    for (const title of [name, country && `${name}, ${country}`].filter(Boolean)) {
-      const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`);
-      if (!res.ok) continue;
+    let fallback = null;
+    for (const title of [name, country && `${name}, ${country}`, `${name} City`].filter(Boolean)) {
+      const res = await timedFetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}`).catch(() => null);
+      if (!res?.ok) continue;
       const page = await res.json();
       if (page.type === 'disambiguation') continue;
-      const original = page.originalimage;
-      const photo = original && !/\.svg$/i.test(original.source)
-        ? (original.width > 1280 && page.thumbnail ? page.thumbnail.source.replace(/\/\d+px-/, '/1280px-') : original.source)
-        : null;
-      return { extract: page.extract, url: page.content_urls?.desktop?.page, photo };
+      const found = { extract: page.extract, url: page.content_urls?.desktop?.page, photo: usablePhoto(page.originalimage, page.thumbnail) };
+      if (found.photo) return found;
+      fallback = fallback || found;
     }
-    return null;
+    const searched = await wikiSearch([name, country].filter(Boolean).join(' ')).catch(() => null);
+    return searched ? { ...searched, extract: fallback?.extract || searched.extract, url: fallback?.url || searched.url } : fallback;
+  });
+
+  const CITY_STATES = ['Singapore', 'Monaco', 'Hong Kong', 'Macao', 'Macau', 'Vatican City', 'Luxembourg', 'Andorra'];
+  const searchPlaces = (q) => memo(`places:${q.toLowerCase()}`, async () => {
+    const data = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=${encodeURIComponent(q)}`);
+    return (data.results || []).map((r) => ({
+      name: (r.name === r.admin1 || r.name === r.country) && !CITY_STATES.includes(r.name) && /^PPL/.test(r.feature_code || '') ? `${r.name} City` : r.name,
+      region: r.admin1 && r.admin1 !== r.name ? r.admin1 : '',
+      country: r.country || '',
+      countryCode: r.country_code,
+      lat: r.latitude,
+      lng: r.longitude
+    }));
   });
 
   const country = (code) => memo(`country:${code}`, async () => {
@@ -49,14 +81,21 @@ const TravelAPI = (() => {
     return data?.country || null;
   });
 
-  const rate = (from, to) => memo(`rate:${from}-${to}`, async () =>
-    (await getJSON(`https://api.frankfurter.dev/v2/rate/${from.toLowerCase()}/${to.toLowerCase()}`)).rate
-  );
+  const rate = (from, to) => memo(`rate:${from}-${to}`, async () => {
+    const value = Number((await getJSON(`https://api.frankfurter.dev/v2/rate/${from.toLowerCase()}/${to.toLowerCase()}`)).rate);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  });
+
+  const weather = (lat, lng) => getJSON(
+    `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}` +
+    '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=5'
+  ).catch(() => null);
 
   const holidays = (code, start, end) => memo(`holidays:${code}:${start}:${end}`, async () => {
     const years = [...new Set([start.slice(0, 4), end.slice(0, 4)])];
     const lists = await Promise.all(years.map(async (year) => {
-      const res = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/${code}`);
+      const res = await timedFetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/${code}`);
       if (!res.ok) return null;
       return res.status === 204 ? [] : res.json();
     }));
@@ -66,25 +105,139 @@ const TravelAPI = (() => {
 
   const skipPlace = /^(capital |highly urbanized |component |independent )?(city|province|municipality|town|village|barangay|district|region|neighbou?rhood|suburb|island group)\b|\b(school|university|college|hospital|company|station|road|street|highway|electoral|census|subdivision)\b/i;
 
-  const nearby = (lat, lng, radius = 5000) => memo(`nearby:${lat.toFixed(4)},${lng.toFixed(4)}:${radius}`, async () => {
+  const wikiAround = async (lat, lng, radius) => {
     const params = new URLSearchParams({
-      action: 'query', generator: 'geosearch', ggscoord: `${lat}|${lng}`, ggsradius: radius, ggslimit: 50,
-      prop: 'coordinates|pageimages|description|info', piprop: 'thumbnail', pithumbsize: 500, inprop: 'url',
+      action: 'query', generator: 'geosearch', ggscoord: `${lat}|${lng}`, ggsradius: Math.min(radius, 10000), ggslimit: 50,
+      prop: 'coordinates|pageimages|description|info', piprop: 'thumbnail', pithumbsize: 500, pilimit: 50, inprop: 'url',
       format: 'json', origin: '*'
     });
     const { query } = await getJSON(`https://en.wikipedia.org/w/api.php?${params}`);
-    return Object.values(query?.pages || {})
-      .filter((p) => p.coordinates && !skipPlace.test(p.description || ''))
+    return Object.values(query?.pages || {});
+  };
+
+  const nearby = (lat, lng, radius = 5000) => memo(`nearby:${lat.toFixed(4)},${lng.toFixed(4)}:${radius}`, async () => {
+    const step = radius > 10000 ? (radius / 2) / 111320 : 0;
+    const centers = step
+      ? [[lat, lng], [lat + step, lng], [lat - step, lng], [lat, lng + step / Math.cos((lat * Math.PI) / 180)], [lat, lng - step / Math.cos((lat * Math.PI) / 180)]]
+      : [[lat, lng]];
+    const pages = (await Promise.all(centers.map(([a, b]) => wikiAround(a, b, radius).catch(() => [])))).flat();
+    const seen = new Set();
+    return pages
+      .filter((p) => p.coordinates?.[0] && !skipPlace.test(p.description || '') && !seen.has(p.pageid) && seen.add(p.pageid))
       .map((p) => ({
         id: p.pageid, name: p.title, description: p.description || '', photo: p.thumbnail?.source || null,
         url: p.fullurl, lat: p.coordinates[0].lat, lng: p.coordinates[0].lon
       }));
   });
 
-  const findPlace = (q) => memo(`find:${q}`, async () =>
-    (await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`))
+  const findPlace = (q) => memo(`find:${q}`, async () => {
+    const rows = await getJSON(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&q=${encodeURIComponent(q)}`);
+    return (Array.isArray(rows) ? rows : [])
       .map((r) => ({ name: r.display_name, lat: Number(r.lat), lng: Number(r.lon) }))
-  );
+      .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng));
+  });
+
+  const OVERPASS = {
+    restaurant: '[amenity~"^(restaurant|cafe|fast_food|food_court)$"]',
+    hotel: '[tourism~"^(hotel|hostel|guest_house|motel|apartment|resort)$"]',
+    attraction: '[tourism~"^(attraction|museum|zoo|theme_park|aquarium|gallery)$"]',
+    landmark: '[historic~"^(monument|memorial|castle|church|fort|ruins|building|landmark)$"]',
+    shopping: '[shop~"^(mall|department_store|souvenir)$"]',
+    market: '[amenity=marketplace]',
+    park: '[leisure~"^(park|nature_reserve|garden)$"]',
+    viewpoint: '[tourism=viewpoint]',
+    beach: '[natural=beach]',
+    other: '[amenity~"^(place_of_worship|theatre|arts_centre|cinema)$"]'
+  };
+  const GROUPS = { restaurant: ['restaurant'], hotel: ['hotel'], attraction: ['attraction'], landmark: ['landmark'], shopping: ['shopping', 'market'], park: ['park', 'viewpoint', 'beach'], other: ['other'] };
+
+  const overpass = async (query) => {
+    const res = await timedFetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: `[out:json][timeout:25];${query}` }) }, 30000);
+    if (!res.ok) throw new Error(`Overpass ${res.status}`);
+    return (await res.json()).elements || [];
+  };
+
+  const address = (t) => [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city'] || t['addr:suburb']].filter(Boolean).join(', ');
+
+  const placesByCategory = (lat, lng, radius, group) => memo(`osm:${group}:${lat.toFixed(4)},${lng.toFixed(4)}:${radius}`, async () => {
+    const parts = GROUPS[group].map((key) => `nwr(around:${radius},${lat},${lng})${OVERPASS[key]}[name];`).join('');
+    const rows = await overpass(`(${parts});out center tags 200;`);
+    return rows.map((el) => {
+      const t = el.tags || {};
+      const pLat = el.lat ?? el.center?.lat;
+      const pLng = el.lon ?? el.center?.lon;
+      return {
+        id: `osm-${el.type}-${el.id}`, name: t['name:en'] || t.name, lat: pLat, lng: pLng, group,
+        description: [t.cuisine && t.cuisine.replace(/_/g, ' ').replace(/;/g, ', '), t.tourism || t.amenity || t.leisure || t.historic || t.shop || t.natural].filter(Boolean)[0] || '',
+        address: address(t), hours: t.opening_hours || '', phone: t.phone || t['contact:phone'] || '', website: t.website || t['contact:website'] || '',
+        stars: Number(t.stars) || null, photo: null, url: `https://www.openstreetmap.org/${el.type}/${el.id}`
+      };
+    }).filter((p) => p.name && Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  });
+
+  const WIKIDATA_TYPES = {
+    landmark: 'wd:Q4989906 wd:Q16970 wd:Q23413 wd:Q57821 wd:Q839954 wd:Q44539 wd:Q32815 wd:Q12518 wd:Q2977',
+    attraction: 'wd:Q570116 wd:Q33506 wd:Q207694 wd:Q194195 wd:Q43501 wd:Q2281788 wd:Q1060829',
+    park: 'wd:Q22698 wd:Q40080 wd:Q1107656 wd:Q46169 wd:Q34038 wd:Q35509 wd:Q8502'
+  };
+
+  const wikidata = (lat, lng, radius, group) => memo(`wd:${group}:${lat.toFixed(4)},${lng.toFixed(4)}:${radius}`, async () => {
+    if (!WIKIDATA_TYPES[group]) return [];
+    const query = `SELECT ?item ?itemLabel ?itemDescription ?coord ?image ?links WHERE {
+      SERVICE wikibase:around { ?item wdt:P625 ?coord. bd:serviceParam wikibase:center "Point(${lng} ${lat})"^^geo:wktLiteral. bd:serviceParam wikibase:radius "${radius / 1000}". }
+      VALUES ?type { ${WIKIDATA_TYPES[group]} } ?item wdt:P31 ?type. ?item wikibase:sitelinks ?links.
+      OPTIONAL { ?item wdt:P18 ?image. }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+    } ORDER BY DESC(?links) LIMIT 150`;
+    const data = await getJSON(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`).catch(() => null);
+    return (data?.results?.bindings || []).map((b) => {
+      const [x, y] = (b.coord.value.match(/-?[\d.]+/g) || []).map(Number);
+      return {
+        id: `wd-${b.item.value.split('/').pop()}`, name: b.itemLabel?.value, lat: y, lng: x, rate: Number(b.links?.value) || 0,
+        description: b.itemDescription?.value || '', photo: b.image ? `${b.image.value.replace('http:', 'https:')}?width=400` : null,
+        url: b.item.value.replace('http:', 'https:'), source: 'Wikidata'
+      };
+    }).filter((p) => p.name && !/^Q\d+$/.test(p.name) && Number.isFinite(p.lat) && Number.isFinite(p.lng));
+  });
+
+  const freeTier = (lat, lng, radius, group) => memo(`free:${group}:${lat.toFixed(4)},${lng.toFixed(4)}:${radius}`, async () => {
+    if (typeof supabaseClient === 'undefined' || !supabaseClient?.functions) return [];
+    const { data, error } = await supabaseClient.functions.invoke('find-places', { body: { lat, lng, radius, group } }).catch(() => ({ error: true }));
+    return !error && Array.isArray(data?.places) ? data.places : [];
+  });
+
+  const sameName = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const closeBy = (a, b) => Math.abs(a.lat - b.lat) < 0.004 && Math.abs(a.lng - b.lng) < 0.004;
+
+  const morePlaces = async (lat, lng, radius, group) => {
+    const lists = await Promise.all([wikidata(lat, lng, radius, group).catch(() => []), freeTier(lat, lng, radius, group).catch(() => [])]);
+    return lists.flat();
+  };
+
+  function mergePlaces(...lists) {
+    const out = [];
+    lists.flat().filter(Boolean).forEach((p) => {
+      const twin = out.find((q) => sameName(q.name) === sameName(p.name) && closeBy(q, p));
+      if (!twin) return out.push({ ...p });
+      ['photo', 'description', 'address', 'hours', 'website', 'url'].forEach((k) => { if (!twin[k] && p[k]) twin[k] = p[k]; });
+      twin.rate = Math.max(twin.rate || 0, p.rate || 0);
+    });
+    return out;
+  }
+
+  const stations = (lat, lng) => memo(`stations:${lat.toFixed(3)},${lng.toFixed(3)}`, async () => {
+    const rows = await overpass(`(nwr(around:900,${lat},${lng})[~"^(railway|public_transport|amenity)$"~"^(station|bus_station|ferry_terminal)$"][name];nwr(around:25000,${lat},${lng})[aeroway=aerodrome][iata][name];);out center tags 12;`);
+    return rows.map((el) => ({
+      name: el.tags['name:en'] || el.tags.name,
+      kind: el.tags.aeroway ? 'Airport' : el.tags.amenity === 'ferry_terminal' ? 'Ferry terminal' : el.tags.amenity === 'bus_station' ? 'Bus station' : 'Station'
+    })).filter((s, i, list) => list.findIndex((x) => x.name === s.name) === i).slice(0, 8);
+  });
+
+  const route = (profile, a, b) => memo(`route:${profile}:${a.lat},${a.lng}:${b.lat},${b.lng}`, async () => {
+    const data = await getJSON(`https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`);
+    const r = data.routes?.[0];
+    return r ? { km: r.distance / 1000, minutes: Math.max(1, Math.round(r.duration / 60)), line: r.geometry.coordinates.map(([x, y]) => [y, x]) } : null;
+  });
 
   const ENGLISH = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
 
@@ -96,27 +249,7 @@ const TravelAPI = (() => {
     });
   }
 
-  function addExpand(map) {
-    const box = map.getContainer();
-    const btn = L.DomUtil.create('button', 'map-expand');
-    btn.type = 'button';
-    L.DomEvent.disableClickPropagation(btn);
-    const toggle = (on) => {
-      box.classList.toggle('map-expanded', on);
-      document.body.classList.toggle('map-open', on);
-      btn.textContent = on ? '✕' : '⛶';
-      btn.title = on ? 'Close map' : 'Expand map';
-      on ? map.scrollWheelZoom.enable() : map.scrollWheelZoom.disable();
-      setTimeout(() => map.invalidateSize(), 50);
-    };
-    btn.onclick = () => toggle(!box.classList.contains('map-expanded'));
-    document.addEventListener('keydown', (e) => e.key === 'Escape' && box.classList.contains('map-expanded') && toggle(false));
-    toggle(false);
-    new (L.Control.extend({ onAdd: () => btn }))({ position: 'topright' }).addTo(map);
-  }
-
   function addBaseMap(map) {
-    addExpand(map);
     if (window.maplibregl && L.maplibreGL) {
       let layer = null;
       try {
@@ -134,7 +267,12 @@ const TravelAPI = (() => {
         if (layer) map.removeLayer(layer);
       }
     }
-    return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
+    let failed = 0;
+    tiles.on('tileerror', () => {
+      if (++failed === 6) map.getContainer().classList.add('tiles-failed');
+    });
+    return tiles;
   }
 
   async function fillCovers(client, trips) {
@@ -150,5 +288,5 @@ const TravelAPI = (() => {
     return changed;
   }
 
-  return { geocode, wiki, country, rate, holidays, nearby, findPlace, fillCovers, addBaseMap };
+  return { geocode, wiki, searchPlaces, country, rate, weather, holidays, nearby, findPlace, placesByCategory, morePlaces, mergePlaces, stations, route, fillCovers, addBaseMap };
 })();

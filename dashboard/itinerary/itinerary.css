@@ -10,7 +10,7 @@
 .day-card{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:16px 18px}
 .day-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}
 .day-no{font-size:10px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--red)}
-.day-head h3{font:800 16px Manrope,sans-serif;letter-spacing:-.4px;margin:4px 0 0}
+.day-head h3{font:800 16px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px;margin:4px 0 0}
 .add-to-day{border:0;background:none;cursor:pointer;padding:4px 0}
 .day-empty{margin:0;padding:12px;border:1px dashed var(--line);border-radius:9px;text-align:center;font-size:11px;color:var(--muted)}
 
@@ -49,4 +49,128 @@
 .overlap{color:#b45309;font-weight:700}
 [data-theme="dark"] .plan-row.is-now{background:#3a1a1d}
 [data-theme="dark"] .overlap{color:#f0c674}
-[data-theme="dark"] .plan-place{color:#9fd3f2}
+[data-theme="dark"] .plan-place{color:#9fd3f2}.day-card.is-outside{border-style:dashed;border-color:#df9140}
+.day-card.is-outside .day-no{color:#b45309}
+
+/* Trip planner: stays, transport, day strip */
+.itinerary-actions .ghost-button{height:42px}
+.plan-panels[hidden]{display:none}
+.plan-panels{margin:0 0 22px}
+.link-button{border:0;background:none;padding:0;color:var(--blue);font:inherit;font-size:11px;font-weight:700;cursor:pointer}
+.link-button:hover{text-decoration:underline}
+.panel-note{margin:8px 0 0;font-size:11px;color:var(--muted)}
+.stay-list,.transport-list{display:grid;gap:2px;margin-top:10px}
+.stay-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.stay-row:first-child{border-top:0}
+.stay-text{flex:1;min-width:0;display:grid;gap:3px}
+.stay-text strong{font-size:13px;color:var(--ink)}
+.stay-text small{font-size:11px;color:var(--muted)}
+.stay-row .plan-btn{opacity:1}
+.pill{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:10px;background:var(--blue-soft);color:var(--blue-dark);font-size:9px;font-weight:800;vertical-align:middle}
+.paid{color:#168b68;font-weight:700}
+.alert{margin:10px 0 0;padding:9px 12px;border-radius:9px;background:#fff4db;color:#9b5c00;font-size:11px;font-weight:600}
+.list-heading{margin:12px 0 2px;font-size:10px;font-weight:800;letter-spacing:1.1px;text-transform:uppercase;color:var(--muted)}
+.plan-notes{white-space:pre-line;color:var(--muted)!important;font-style:italic}
+
+.view-bar{display:flex;align-items:center;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+.view-bar[hidden]{display:none}
+.day-strip{display:flex;gap:6px;overflow-x:auto;padding:2px;flex:1;min-width:0}
+.day-strip a{flex:none;display:grid;gap:1px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:11px;font-weight:800;color:var(--ink);text-align:center}
+.day-strip a small{font-size:9px;font-weight:600;color:var(--muted)}
+.day-strip a:hover{border-color:var(--blue)}
+.day-strip a.is-today{border-color:var(--red);color:var(--red)}
+.day-card{scroll-margin-top:90px}
+.day-actions{display:flex;gap:14px}
+.stay-line{margin:0 0 8px;padding:8px 11px;border-radius:9px;background:var(--blue-soft);font-size:12px;color:var(--ink)}
+.stay-line.warn{background:#fff4db;color:#9b5c00}
+.stay-change{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 8px;padding:10px 12px;border:1px dashed #9fd3f2;border-radius:10px;background:var(--blue-soft);font-size:12px;color:var(--ink)}
+.stay-change .arrow{color:var(--muted)}
+.plan-row.is-transport{margin:0 -8px;padding:10px 8px;border-radius:10px;background:repeating-linear-gradient(135deg,transparent 0 10px,rgba(44,147,214,.04) 10px 20px);border-left:3px solid var(--blue)}
+.plan-row.is-transport .plan-icon{background:#fff;border:1px solid #bfe0f5}
+.plan-btn:disabled{opacity:.25!important;cursor:default}
+.timeline-view{display:grid;gap:14px;padding-bottom:40px}
+.timeline-view[hidden],.days[hidden]{display:none}
+.timeline-day{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:14px 18px}
+.timeline-day h3{margin:0 0 10px;font:800 14px 'Plus Jakarta Sans',sans-serif}
+
+.field-static{margin:0;padding:10px 12px;border-radius:9px;background:var(--canvas);font-size:12px;color:var(--muted)}
+.inline-field{display:flex;gap:8px}
+.inline-field input{flex:1;min-width:0}
+.inline-field .ghost-button{height:40px;flex:none}
+.public-details{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+.public-details summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--blue)}
+.public-details .form-grid{margin-top:12px}
+.route-card{max-width:760px}
+.route-map{height:340px;margin-top:12px}
+.route-result{margin:12px 0 8px;font-size:12px;line-height:1.6;color:var(--ink)}
+.route-links{display:flex;flex-wrap:wrap;gap:8px}
+.route-links .ghost-button{display:inline-flex;align-items:center}
+.station-lists{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}
+.station-lists h3{margin:0 0 6px;font-size:12px}
+.station-lists ul{margin:0;padding-left:18px;font-size:12px;line-height:1.7}
+.station-lists small{color:var(--muted)}
+[data-theme="dark"] .alert,[data-theme="dark"] .stay-line.warn{background:#3a2f17;color:#f0c674}
+[data-theme="dark"] .plan-row.is-transport .plan-icon{background:var(--surface);border-color:var(--line)}
+@media(max-width:900px){.plan-panels{grid-template-columns:1fr}}
+@media(max-width:700px){.station-lists{grid-template-columns:1fr}.route-map{height:260px}.itinerary-actions .ghost-button,.itinerary-actions .primary-button{flex:1;justify-content:center}.day-head{flex-wrap:wrap}}
+.days,.timeline-view{grid-template-columns:minmax(0,1fr)}
+.day-card,.timeline-day{min-width:0}
+@media(max-width:700px){
+  .plan-row{flex-wrap:wrap;row-gap:6px}
+  .plan-text{flex:1 1 calc(100% - 130px)}
+  .plan-row .plan-btn{opacity:1}
+  .plan-row .plan-btn[data-up],.plan-row .plan-btn[data-route]{margin-left:auto}
+  .plan-row.is-transport{margin:0}
+  .stay-change{display:grid;gap:4px}
+  .stay-change .arrow{display:none}
+}
+@media(max-width:700px){.itinerary-actions .trip-select{flex:1 1 100%}}
+.plan-panels.single{grid-template-columns:minmax(0,1fr)}
+.route-legs{display:grid;gap:6px;flex-basis:100%;margin-bottom:4px}
+.route-legs button{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font-size:12px;text-align:left}
+.route-legs button.active{border-color:var(--blue);background:var(--blue-soft)}
+.route-legs b{color:var(--blue)}
+.day-route{margin:0 0 6px}
+
+/* N2 itinerary */
+.trip-banner{position:relative;overflow:hidden;margin:24px 0 0;min-height:150px;padding:20px 24px;box-sizing:border-box;border-radius:16px;background:#0F1E36;color:#fff;display:flex;flex-direction:column}
+.banner-art{position:absolute;right:0;bottom:0;width:360px;height:150px}
+.banner-tag{position:relative;margin:0;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+.banner-tag span{padding:3px 8px;border-radius:6px;background:#FF6B5B;color:#0F1E36}
+.trip-banner h1{position:relative;margin:8px 0 0;color:#fff;font-size:30px;letter-spacing:-.8px}
+.trip-banner .trip-summary{position:relative;margin:4px 0 0;color:#D6E2F2;font-size:13px;max-width:62%}
+.banner-progress{position:relative;margin-top:auto;padding-top:14px;width:300px;max-width:60%;display:flex;gap:4px}
+.banner-progress i{flex:1;height:5px;border-radius:4px;background:rgba(255,255,255,.3)}
+.banner-progress i.done{background:#FF6B5B}
+.itinerary-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:16px 0}
+.itin-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start}
+.itin-main{min-width:0;display:flex;flex-direction:column;gap:16px}
+.itin-main .plan-panels{margin:0}
+.itin-side{position:sticky;top:20px;display:flex;flex-direction:column;gap:16px;padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.itin-side[hidden]{display:none}
+.side-map{height:220px;margin:0}
+.side-note{margin:-8px 0 0;font-size:12px;color:var(--muted)}
+.side-title{margin:0 0 8px;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.side-weather{display:flex;align-items:center;gap:12px}
+.side-weather b{font-size:30px;font-weight:800}
+.side-weather span{display:grid;font-size:14px;font-weight:700}
+.side-weather small,.side-stay small,.side-saved small{font-size:12px;font-weight:500;color:var(--muted)}
+.side-stay{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:14px}
+.side-dates{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;font-weight:700}
+.side-dates span{display:grid}
+.side-dates span:last-child{text-align:right}
+.side-saved{display:flex;flex-wrap:wrap;gap:6px}
+.side-saved span{padding:6px 10px;border:1px solid var(--line);border-radius:99px;font-size:12px;font-weight:600}
+#side-route{width:100%;justify-content:center}
+.day-strip a.is-focus{background:var(--ink);border-color:var(--ink);color:var(--canvas)}
+.day-strip a.is-focus small{color:var(--canvas)}
+.itin-main .plan-row{align-items:center;gap:14px;margin-top:8px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.itin-main .plan-icon{width:44px;height:44px;border-radius:12px;font-size:19px}
+.itin-main .plan-text strong{font-size:15px}
+.itin-main .plan-text small{font-size:12px}
+.itin-main .plan-time b{font-size:13px}
+.leg{position:relative;margin:2px 0 -2px 104px;padding:8px 0 8px 18px;font-size:12px;font-weight:600;color:var(--muted)}
+.leg::before{content:"";position:absolute;left:0;top:4px;bottom:4px;border-left:2px dashed var(--line)}
+@media(max-width:1180px){.itin-layout{grid-template-columns:1fr}.itin-side{position:static}}
+@media(max-width:700px){.trip-banner{margin-top:16px;padding:16px}.banner-art{display:none}.trip-banner h1{font-size:24px}.trip-banner .trip-summary{max-width:none}.banner-progress{max-width:none;width:100%}.leg{margin-left:20px}.itinerary-toolbar .trip-select{flex:1 1 100%}}
+[data-theme="dark"] .trip-banner{border:1px solid var(--line)}

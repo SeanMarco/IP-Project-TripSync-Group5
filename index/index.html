@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#2c93d6">
+  <meta name="theme-color" content="#2F80ED" />
   <title>TripSync | Your Next Adventure Starts Here</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
   <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=n2c">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="../assets/theme.css?v=n2c" />
 </head>
 <body>
 
@@ -26,7 +28,7 @@
 
       <header class="hero-header">
         <a href="#" class="brand brand-light">
-          <i class="fa-solid fa-paper-plane"></i>
+          <img class="brand-logo" src="../assets/logo-mark.svg" alt="" width="44" height="44" />
           <span>Trip<span class="brand-accent">Sync</span></span>
         </a>
 
@@ -110,9 +112,7 @@
       <div class="auth-card" id="auth-card">
 
         <div class="auth-brand">
-          <div class="auth-logo">
-            <i class="fa-solid fa-paper-plane"></i>
-          </div>
+          <div class="auth-logo"><img src="../assets/logo-mark.svg" alt="" width="64" height="64" /></div>
           <h2>Trip<span>Sync</span></h2>
           <p id="auth-subtitle">
             Log in to your account or create a new one<br class="desktop-break">
@@ -166,7 +166,7 @@
 
           <div class="form-options">
             <label class="remember-option">
-              <input type="checkbox" id="remember-me">
+              <input type="checkbox" id="remember-me" checked>
               <span class="custom-checkbox"></span>
               Remember me
             </label>
@@ -263,8 +263,8 @@
           <label class="terms-option">
             <input type="checkbox" id="accept-terms" required>
             <span>
-              I agree to the <a href="#" id="terms-link">Terms of Service</a>
-              and <a href="#" id="privacy-link">Privacy Policy</a>.
+              I agree to the <a href="terms.html" id="terms-link" target="_blank" rel="noopener">Terms of Service</a>
+              and <a href="privacy.html" id="privacy-link" target="_blank" rel="noopener">Privacy Policy</a>.
             </span>
           </label>
 
@@ -274,17 +274,18 @@
           </button>
         </form>
 
-        <!-- Email verification form -->
         <form id="verify-form" class="hidden" novalidate>
+          <p class="verify-note">We sent a verification code to <strong id="verify-email"></strong>. Enter it below to confirm your account.</p>
+
           <div class="input-group">
-            <i class="fa-solid fa-key input-icon"></i>
+            <i class="fa-solid fa-envelope-open-text input-icon"></i>
             <input
               type="text"
               id="verify-code"
-              placeholder="6-digit code"
               inputmode="numeric"
               autocomplete="one-time-code"
-              maxlength="10"
+              maxlength="8"
+              placeholder="Verification code"
               aria-label="Verification code"
               required
             >
@@ -295,20 +296,20 @@
             <i class="fa-solid fa-arrow-right"></i>
           </button>
 
-          <p class="switch-prompt">
-            Didn't get the code?
+          <p class="verify-actions">
             <button type="button" id="resend-code">Resend code</button>
+            <button type="button" id="verify-back">Back to login</button>
           </p>
         </form>
 
         <!-- Social login -->
-        <div class="divider">
+        <div class="divider hidden" id="social-divider">
           <span></span>
           <p>or continue with</p>
           <span></span>
         </div>
 
-        <div class="social-buttons">
+        <div class="social-buttons hidden" id="social-buttons">
           <button type="button" class="social-button" data-provider="Google">
             <i class="fa-brands fa-google google-icon"></i>
             <span>Google</span>
@@ -339,7 +340,8 @@
 
     
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../supabase/supabase-config.js"></script>
-<script src="script.js"></script>
+<script src="../supabase/supabase-config.js?v=n2c"></script>
+<script src="password.js?v=n2c"></script>
+<script src="script.js?v=n2c"></script>
 </body>
 </html>

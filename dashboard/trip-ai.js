@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!name) return;
     if (!country.value || country.dataset.auto) {
       const place = await TravelAPI.geocode(name);
-      if (place?.country) {
+      if (place?.country && destination.value.trim() === name && (!country.value || country.dataset.auto)) {
         country.value = place.country;
         country.dataset.auto = '1';
         if (hint) hint.textContent = `📍 ${place.name} is in ${place.country}${place.admin1 ? ` (${place.admin1})` : ''}. Change it if that's not the one.`;

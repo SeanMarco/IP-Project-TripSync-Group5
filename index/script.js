@@ -9,8 +9,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const loginForm = $("login-form");
   const signupForm = $("signup-form");
+  const verifyForm = $("verify-form");
   const loginTab = $("login-tab");
   const signupTab = $("signup-tab");
+  const authTabs = loginTab.parentElement;
   const authSubtitle = $("auth-subtitle");
   const switchPrompt = $("switch-prompt");
   const formMessage = $("form-message");
@@ -29,94 +31,108 @@ document.addEventListener("DOMContentLoaded", () => {
   const strengthBar = $("strength-bar");
   const strengthText = $("strength-text");
 
-  let isSubmitting = false;
-
-  const verifyForm = $("verify-form");
   const verifyCode = $("verify-code");
   const resendButton = $("resend-code");
-  let pendingEmail = "";
-  let resendTimer = null;
+
+  const client = typeof supabaseClient !== "undefined" && supabaseClient?.auth ? supabaseClient : null;
+
+  let isSubmitting = false;
+  let pendingEmail = sessionStorage.getItem("ts-verify-email") || "";
+  let cooldownTimer = null;
 
   // ==========================================
   // MESSAGES
   // ==========================================
 
   function showMessage(message, type = "error") {
-    if (!formMessage) return;
-
     formMessage.textContent = message;
-    formMessage.className = `form-message ${type}`;
-    formMessage.style.display = "block";
+    formMessage.className = `form-message show ${type}`;
   }
 
   function clearMessage() {
-    if (!formMessage) return;
-
     formMessage.textContent = "";
     formMessage.className = "form-message";
-    formMessage.style.display = "";
   }
 
   // ==========================================
-  // AUTH TAB SWITCHING
+  // AUTH MODES
   // ==========================================
 
+  const SUBTITLES = {
+    login: 'Log in to your account or create a new one<br class="desktop-break"> to start your next adventure.',
+    signup: 'Create your account and get ready for<br class="desktop-break"> your next adventure.',
+    verify: 'Check your email for your<br class="desktop-break"> verification code.'
+  };
+
   function setMode(mode) {
-    const isLogin = mode === "login";
+    const forms = { login: loginForm, signup: signupForm, verify: verifyForm };
+    Object.entries(forms).forEach(([name, form]) => form.classList.toggle("hidden", name !== mode));
 
-    loginForm.classList.toggle("hidden", !isLogin);
-    signupForm.classList.toggle("hidden", isLogin);
-    verifyForm.classList.add("hidden");
+    authTabs.classList.toggle("hidden", mode === "verify");
+    loginTab.classList.toggle("active", mode === "login");
+    signupTab.classList.toggle("active", mode === "signup");
+    authTabs.classList.toggle("signup-active", mode === "signup");
+    showSocialButtons(mode !== "verify");
 
-    loginTab.classList.toggle("active", isLogin);
-    signupTab.classList.toggle("active", !isLogin);
-    loginTab.parentElement.classList.toggle("signup-active", !isLogin);
-
-    const shownForm = isLogin ? loginForm : signupForm;
+    const shownForm = forms[mode];
     shownForm.classList.remove("form-enter");
     void shownForm.offsetWidth;
     shownForm.classList.add("form-enter");
 
-    if (authSubtitle) {
-      authSubtitle.innerHTML = isLogin
-        ? 'Log in to your account or create a new one<br class="desktop-break"> to start your next adventure.'
-        : 'Create your account and get ready for<br class="desktop-break"> your next adventure.';
-    }
+    authSubtitle.innerHTML = SUBTITLES[mode];
 
-    if (switchPrompt) {
-      switchPrompt.replaceChildren();
-
-      switchPrompt.append(
-        document.createTextNode(
-          isLogin
-            ? "Don't have an account? "
-            : "Already have an account? "
-        )
-      );
-
+    switchPrompt.replaceChildren();
+    switchPrompt.hidden = mode === "verify";
+    if (mode !== "verify") {
+      const isLogin = mode === "login";
       const switchButton = document.createElement("button");
       switchButton.type = "button";
       switchButton.id = "switch-auth";
       switchButton.textContent = isLogin ? "Sign Up" : "Log In";
-
-      switchButton.addEventListener("click", () => {
-        setMode(isLogin ? "signup" : "login");
-      });
-
-      switchPrompt.appendChild(switchButton);
+      switchButton.addEventListener("click", () => setMode(isLogin ? "signup" : "login"));
+      switchPrompt.append(document.createTextNode(isLogin ? "Don't have an account? " : "Already have an account? "), switchButton);
     }
 
     clearMessage();
   }
 
+  function openVerify(email, message) {
+    pendingEmail = email;
+    sessionStorage.setItem("ts-verify-email", email);
+    $("verify-email").textContent = email;
+    verifyForm.reset();
+    setMode("verify");
+    if (message) showMessage(message, "success");
+    verifyCode.focus();
+  }
+
+  function backToLogin(email, message, type = "success") {
+    pendingEmail = "";
+    sessionStorage.removeItem("ts-verify-email");
+    clearInterval(cooldownTimer);
+    setMode("login");
+    if (email) loginEmail.value = email;
+    loginPassword.value = "";
+    if (message) showMessage(message, type);
+  }
+
+  function startCooldown(seconds = 60) {
+    clearInterval(cooldownTimer);
+    let left = seconds;
+    resendButton.disabled = true;
+    const tick = () => {
+      resendButton.textContent = left > 0 ? `Resend code (${left}s)` : "Resend code";
+      if (left-- <= 0) {
+        clearInterval(cooldownTimer);
+        resendButton.disabled = false;
+      }
+    };
+    tick();
+    cooldownTimer = setInterval(tick, 1000);
+  }
+
   loginTab.addEventListener("click", () => setMode("login"));
   signupTab.addEventListener("click", () => setMode("signup"));
-
-  if ($("switch-auth")) {
-    $("switch-auth").addEventListener("click", () => {
-      setMode(loginForm.classList.contains("hidden") ? "login" : "signup");
-    });
-  }
 
   $("theme-toggle").addEventListener("click", () => {
     const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
@@ -147,567 +163,243 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // ==========================================
-  // PASSWORD VISIBILITY
+  // PASSWORD VISIBILITY AND STRENGTH
   // ==========================================
 
   document.querySelectorAll(".toggle-password").forEach((button) => {
     button.addEventListener("click", () => {
       const field = $(button.dataset.target);
       if (!field) return;
-
       const show = field.type === "password";
       field.type = show ? "text" : "password";
-
-      button.innerHTML = show
-        ? '<i class="fa-regular fa-eye-slash"></i>'
-        : '<i class="fa-regular fa-eye"></i>';
-
-      button.setAttribute(
-        "aria-label",
-        show ? "Hide password" : "Show password"
-      );
+      button.innerHTML = show ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+      button.setAttribute("aria-label", show ? "Hide password" : "Show password");
     });
   });
 
-  // ==========================================
-  // VALIDATION
-  // ==========================================
+  PasswordRules.meter(signupPassword, strengthBar, strengthText);
 
-  function validEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-  }
-
-  function passwordStrength(password) {
-    let score = 0;
-
-    if (password.length >= 8) score++;
-    if (/[a-z]/.test(password) && /[A-Z]/.test(password)) score++;
-    if (/\d/.test(password)) score++;
-    if (/[^A-Za-z0-9]/.test(password)) score++;
-
-    return score;
-  }
+  const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
   function setLoading(button, loading, loadingText, normalText) {
-    if (!button) return;
-
     button.disabled = loading;
     button.setAttribute("aria-busy", String(loading));
+    button.querySelector("span").textContent = loading ? loadingText : normalText;
+  }
 
-    const span = button.querySelector("span");
-    if (span) {
-      span.textContent = loading ? loadingText : normalText;
+  function friendlyError(error, fallback) {
+    const message = error?.message || fallback;
+    const lower = message.toLowerCase();
+    if (lower.includes("invalid login credentials")) return "Wrong email or password. Please try again.";
+    if (lower.includes("expired") || lower.includes("invalid") && lower.includes("token")) return "That code is wrong or has expired. Check the latest email or press Resend code.";
+    if (lower.includes("rate limit") || lower.includes("security purposes")) return "Too many attempts. Please wait a minute and try again.";
+    if (lower.includes("email signups are disabled")) return "Sign-ups are turned off right now. Please try again later.";
+    if (lower.includes("failed to fetch")) return "Can't reach TripSync. Check your internet connection.";
+    return message;
+  }
+
+  async function run(form, loadingText, normalText, action) {
+    if (isSubmitting) return;
+    if (!client) return showMessage("TripSync couldn't load its sign-in service. Refresh the page and try again.");
+    const button = form.querySelector('button[type="submit"]');
+    isSubmitting = true;
+    setLoading(button, true, loadingText, normalText);
+    try {
+      await action();
+    } finally {
+      isSubmitting = false;
+      setLoading(button, false, loadingText, normalText);
     }
-  }
-
-  function getSupabaseClient() {
-    if (
-      typeof supabaseClient === "undefined" ||
-      !supabaseClient?.auth
-    ) {
-      throw new Error(
-        "Supabase is not configured. Check supabase-config.js and the script order in index.html."
-      );
-    }
-
-    return supabaseClient;
-  }
-
-  // ==========================================
-  // PASSWORD STRENGTH
-  // ==========================================
-
-  if (signupPassword) {
-    signupPassword.addEventListener("input", () => {
-      const password = signupPassword.value;
-      const score = passwordStrength(password);
-
-      const labels = [
-        "Use at least 8 characters",
-        "Weak password",
-        "Fair password",
-        "Good password",
-        "Strong password"
-      ];
-
-      const colors = [
-        "",
-        "#E53E3E",
-        "#F6A623",
-        "#39BAF3",
-        "#0EA974"
-      ];
-
-      if (strengthBar) {
-        strengthBar.style.width =
-          password.length === 0 ? "0%" : `${score * 25}%`;
-        strengthBar.style.backgroundColor = colors[score];
-      }
-
-      if (strengthText) {
-        strengthText.textContent =
-          labels[password.length === 0 ? 0 : score];
-      }
-    });
-  }
-
-  // ==========================================
-  // EMAIL VERIFICATION HELPERS
-  // ==========================================
-
-  function startResendCooldown(seconds = 60) {
-    clearInterval(resendTimer);
-    let left = seconds;
-    resendButton.disabled = true;
-    resendButton.textContent = `Resend code (${left}s)`;
-
-    resendTimer = setInterval(() => {
-      left--;
-      if (left <= 0) {
-        clearInterval(resendTimer);
-        resendButton.disabled = false;
-        resendButton.textContent = "Resend code";
-      } else {
-        resendButton.textContent = `Resend code (${left}s)`;
-      }
-    }, 1000);
-  }
-
-  function showVerifyStep(email) {
-    pendingEmail = email;
-    loginForm.classList.add("hidden");
-    signupForm.classList.add("hidden");
-    verifyForm.classList.remove("hidden");
-    verifyCode.value = "";
-    verifyCode.focus();
-
-    if (authSubtitle) {
-      authSubtitle.textContent = `Enter the 6-digit code we sent to ${email}.`;
-    }
-
-    startResendCooldown();
-  }
-
-  function backToLogin(email, message) {
-    signupForm.reset();
-
-    if (strengthBar) strengthBar.style.width = "0%";
-    if (strengthText) strengthText.textContent = "Use at least 8 characters";
-
-    setMode("login");
-    loginEmail.value = email;
-    loginPassword.value = "";
-    showMessage(message, "success");
   }
 
   // ==========================================
   // SIGN UP
   // ==========================================
 
-  signupForm.addEventListener("submit", async (event) => {
+  signupForm.addEventListener("submit", (event) => {
     event.preventDefault();
-
-    if (isSubmitting) return;
-
     clearMessage();
 
     const firstName = firstNameInput.value.trim();
     const lastName = lastNameInput.value.trim();
-    const email = signupEmail.value.trim();
+    const email = signupEmail.value.trim().toLowerCase();
     const password = signupPassword.value;
-    const confirmation = confirmPassword.value;
 
-    if (!firstName || !lastName || !email || !password || !confirmation) {
-      showMessage("Please fill in all required fields.");
-      return;
-    }
-
+    if (!firstName || !lastName || !email || !password || !confirmPassword.value) return showMessage("Please fill in all required fields.");
     if (!validEmail(email)) {
-      showMessage("Please enter a valid email address.");
       signupEmail.focus();
-      return;
+      return showMessage("Please enter a valid email address.");
     }
-
-    if (password.length < 8) {
-      showMessage("Your password must contain at least 8 characters.");
-      signupPassword.focus();
-      return;
+    const problem = PasswordRules.problem(password, confirmPassword.value);
+    if (problem) {
+      (problem.includes("match") ? confirmPassword : signupPassword).focus();
+      return showMessage(problem);
     }
+    if (!acceptTerms.checked) return showMessage("Please accept the Terms of Service and Privacy Policy.");
 
-    if (passwordStrength(password) < 3) {
-      showMessage(
-        "Please choose a stronger password using uppercase and lowercase letters, numbers, or symbols."
-      );
-      signupPassword.focus();
-      return;
-    }
-
-    if (password !== confirmation) {
-      showMessage("Your passwords do not match.");
-      confirmPassword.focus();
-      return;
-    }
-
-    if (!acceptTerms.checked) {
-      showMessage("Please accept the Terms of Service and Privacy Policy.");
-      return;
-    }
-
-    const button = signupForm.querySelector('button[type="submit"]');
-
-    isSubmitting = true;
-    setLoading(button, true, "Creating account...", "Create Account");
-
-    try {
-      const client = getSupabaseClient();
-
+    run(signupForm, "Creating account...", "Create Account", async () => {
       const { data, error } = await client.auth.signUp({
         email,
         password,
         options: {
-          data: {
-            first_name: firstName,
-            last_name: lastName
-          }
+          data: { first_name: firstName, last_name: lastName },
+          emailRedirectTo: new URL("index.html", location.href).href
         }
       });
 
-      if (error) {
-        console.error("Signup error:", error.message, error.status);
-        throw error;
-      }
+      if (error) return showMessage(friendlyError(error, "Unable to create your account."));
+      if (data.user && !data.user.identities?.length) return showMessage("An account with this email already exists. Log in, or use Forgot password.");
 
-      if (!data.user) {
-        throw new Error("The account could not be created. Please try again.");
-      }
+      signupForm.reset();
+      strengthBar.style.width = "0%";
+      strengthText.textContent = "Use at least 8 characters";
 
-      // Supabase returns a user with no identities when the email is already registered.
-      if (data.user.identities && data.user.identities.length === 0) {
-        showMessage("This email is already registered. Try logging in instead.");
-        return;
-      }
-
-      // Confirm email OFF: a session comes back immediately, no code needed.
       if (data.session) {
         await client.auth.signOut();
-        backToLogin(email, "Account created successfully! You can now log in.");
-        return;
+        return backToLogin(email, "Account created successfully! You can now log in.");
       }
 
-      // Confirm email ON: no session until the emailed code is verified.
-      showVerifyStep(email);
-      showMessage("We sent a 6-digit code to your email.", "success");
-    } catch (error) {
-      console.error("Signup failed:", error);
-
-      const message = error.message || "Unable to create your account.";
-
-      if (message.toLowerCase().includes("email signups are disabled")) {
-        showMessage(
-          "Email signups are disabled in Supabase. Enable the Email provider and allow new users to sign up in your project settings."
-        );
-      } else if (
-        message.toLowerCase().includes("database error saving new user")
-      ) {
-        showMessage(
-          "Supabase could not save the new user. Check your Auth and database logs for a trigger or database error."
-        );
-      } else {
-        showMessage(message);
-      }
-    } finally {
-      isSubmitting = false;
-      setLoading(button, false, "Creating account...", "Create Account");
-    }
+      openVerify(email, "Account created! We emailed you a verification code.");
+      startCooldown();
+    });
   });
 
   // ==========================================
-  // VERIFY EMAIL CODE
+  // EMAIL VERIFICATION
   // ==========================================
 
-  verifyForm.addEventListener("submit", async (event) => {
+  verifyForm.addEventListener("submit", (event) => {
     event.preventDefault();
-
-    if (isSubmitting) return;
-
     clearMessage();
-
     const token = verifyCode.value.replace(/\s/g, "");
-
-    if (!/^\d{6,10}$/.test(token)) {
-      showMessage("Enter the code from your email.");
+    if (!/^\d{6,8}$/.test(token)) {
       verifyCode.focus();
-      return;
+      return showMessage("Enter the 6-digit code from your email.");
     }
 
-    const button = verifyForm.querySelector('button[type="submit"]');
-
-    isSubmitting = true;
-    setLoading(button, true, "Verifying...", "Verify Email");
-
-    try {
-      const client = getSupabaseClient();
-
-      const { error } = await client.auth.verifyOtp({
-        email: pendingEmail,
-        token,
-        type: "signup"
-      });
-
-      if (error) throw error;
-
-      // End the verification session so the user logs in manually,
-      // same as the original sign-up flow.
+    run(verifyForm, "Verifying...", "Verify Email", async () => {
+      const { error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: "signup" });
+      if (error) return showMessage(friendlyError(error, "That code didn't work."));
       await client.auth.signOut();
-
       backToLogin(pendingEmail, "Email verified! You can now log in.");
-    } catch (error) {
-      console.error("Verification failed:", error);
-
-      const message = (error.message || "").toLowerCase();
-
-      if (message.includes("expired") || message.includes("invalid")) {
-        showMessage("That code is invalid or has expired. Request a new one.");
-      } else {
-        showMessage(error.message || "Couldn't verify your email. Try again.");
-      }
-    } finally {
-      isSubmitting = false;
-      setLoading(button, false, "Verifying...", "Verify Email");
-    }
+    });
   });
 
   resendButton.addEventListener("click", async () => {
-    if (!pendingEmail) return;
-
+    if (!client || !pendingEmail || resendButton.disabled) return;
     clearMessage();
     resendButton.disabled = true;
-
-    try {
-      const client = getSupabaseClient();
-
-      const { error } = await client.auth.resend({
-        type: "signup",
-        email: pendingEmail
-      });
-
-      if (error) throw error;
-
-      showMessage("A new code is on its way.", "success");
-      startResendCooldown();
-    } catch (error) {
-      console.error("Resend failed:", error);
-      showMessage(error.message || "Couldn't resend the code. Try again soon.");
+    const { error } = await client.auth.resend({ type: "signup", email: pendingEmail });
+    if (error) {
       resendButton.disabled = false;
+      return showMessage(friendlyError(error, "Couldn't send a new code."));
     }
+    showMessage("A new code is on its way. Use the newest email.", "success");
+    startCooldown();
   });
+
+  $("verify-back").addEventListener("click", () => backToLogin(pendingEmail, "", "success"));
 
   // ==========================================
   // LOGIN
   // ==========================================
 
-  loginForm.addEventListener("submit", async (event) => {
+  rememberMe.checked = localStorage.getItem("ts-remember") !== "0";
+
+  loginForm.addEventListener("submit", (event) => {
     event.preventDefault();
-
-    if (isSubmitting) return;
-
     clearMessage();
 
-    const email = loginEmail.value.trim();
+    const email = loginEmail.value.trim().toLowerCase();
     const password = loginPassword.value;
 
-    if (!email || !password) {
-      showMessage("Please enter your email and password.");
-      return;
-    }
-
+    if (!email || !password) return showMessage("Please enter your email and password.");
     if (!validEmail(email)) {
-      showMessage("Please enter a valid email address.");
       loginEmail.focus();
-      return;
+      return showMessage("Please enter a valid email address.");
     }
 
-    const button = loginForm.querySelector('button[type="submit"]');
+    run(loginForm, "Logging in...", "Log In", async () => {
+      localStorage.setItem("ts-remember", rememberMe.checked ? "1" : "0");
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
 
-    isSubmitting = true;
-    setLoading(button, true, "Logging in...", "Log In");
-
-    try {
-      const client = getSupabaseClient();
-
-      const { data, error } = await client.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (error) throw error;
-
-      if (!data.user) {
-        throw new Error("Login failed. Please try again.");
+      if (error?.message?.toLowerCase().includes("email not confirmed")) {
+        openVerify(email);
+        const { error: resendError } = await client.auth.resend({ type: "signup", email });
+        if (resendError) return showMessage("Please confirm your email first. Enter the code we sent you, or press Resend code.");
+        startCooldown();
+        return showMessage("Your email isn't verified yet. We sent you a new code.", "success");
       }
+      if (error || !data.session) return showMessage(friendlyError(error, "Unable to log in. Please try again."));
 
+      sessionStorage.removeItem("ts-verify-email");
       showMessage("Login successful! Welcome back.", "success");
-      setTimeout(() => {
-        window.location.href = "../dashboard/dashboard.html";
-      }, 500);
-
-    } catch (error) {
-      console.error("Login failed:", error);
-
-      if (
-        error.message?.toLowerCase().includes("email not confirmed")
-      ) {
-        try {
-          await getSupabaseClient().auth.resend({ type: "signup", email });
-        } catch (resendError) {
-          console.warn("Could not resend code:", resendError.message);
-        }
-
-        showVerifyStep(email);
-        showMessage(
-          "Your email isn't verified yet. We sent you a new code.",
-          "success"
-        );
-      } else {
-        showMessage(error.message || "Unable to log in. Please try again.");
-      }
-    } finally {
-      isSubmitting = false;
-      setLoading(button, false, "Logging in...", "Log In");
-    }
+      location.replace("../dashboard/dashboard.html");
+    });
   });
 
   // ==========================================
   // FORGOT PASSWORD
   // ==========================================
 
-  const forgotPassword = $("forgot-password");
+  $("forgot-password").addEventListener("click", async (event) => {
+    event.preventDefault();
+    clearMessage();
+    if (!client) return showMessage("TripSync couldn't load its sign-in service. Refresh the page and try again.");
 
-  if (forgotPassword) {
-    forgotPassword.addEventListener("click", async (event) => {
-      event.preventDefault();
-      clearMessage();
+    const email = loginEmail.value.trim().toLowerCase();
+    if (!validEmail(email)) {
+      loginEmail.focus();
+      return showMessage("Type your email in the Login form first, then press Forgot password?");
+    }
 
-      const email = loginEmail.value.trim();
-
-      if (!email || !validEmail(email)) {
-        showMessage("Enter a valid email address in the Login form first.");
-        loginEmail.focus();
-        return;
-      }
-
-      try {
-        const client = getSupabaseClient();
-
-        const { error } = await client.auth.resetPasswordForEmail(email, {
-          redirectTo: new URL("reset-password.html", window.location.href).href
-        });
-
-        if (error) throw error;
-
-        showMessage(
-          "If an account exists for that email, a password reset link will be sent.",
-          "success"
-        );
-      } catch (error) {
-        console.error("Password reset error:", error);
-        showMessage(error.message || "Unable to request a password reset.");
-      }
+    const { error } = await client.auth.resetPasswordForEmail(email, {
+      redirectTo: new URL("reset-password.html", location.href).href
     });
-  }
+    if (error) return showMessage(friendlyError(error, "Unable to request a password reset."));
+    showMessage("If an account exists for that email, a password reset link is on its way.", "success");
+  });
 
   // ==========================================
   // SOCIAL LOGIN
   // ==========================================
 
+  const providers = (typeof OAUTH_PROVIDERS !== "undefined" ? OAUTH_PROVIDERS : []).map((p) => p.toLowerCase());
+
+  function showSocialButtons(show) {
+    const buttons = [...document.querySelectorAll(".social-button")];
+    const shown = buttons.filter((button) => !button.classList.toggle("hidden", !providers.includes(button.dataset.provider.toLowerCase())));
+    const any = show && shown.length > 0;
+    $("social-divider").classList.toggle("hidden", !any);
+    $("social-buttons").classList.toggle("hidden", !any);
+  }
+
   document.querySelectorAll(".social-button").forEach((button) => {
     button.addEventListener("click", async () => {
       clearMessage();
-
-      const providerName = button.dataset.provider;
-
-      if (providerName === "Apple") {
-        showMessage(
-          "Apple sign-in is not configured yet. Please use email and password."
-        );
-        return;
-      }
-
-      const providers = {
-        Google: "google",
-        Facebook: "facebook"
-      };
-
-      const provider = providers[providerName];
-
-      if (!provider) {
-        showMessage("This sign-in provider is not supported.");
-        return;
-      }
-
-      try {
-        const client = getSupabaseClient();
-
-        const { error } = await client.auth.signInWithOAuth({
-          provider,
-          options: {
-            redirectTo: `${window.location.origin}/index/index.html`
-          }
-        });
-
-        if (error) throw error;
-      } catch (error) {
-        console.error(`${providerName} sign-in error:`, error);
-
-        showMessage(
-          error.message ||
-            `${providerName} sign-in failed. Check your Supabase provider settings.`
-        );
-      }
+      if (!client) return;
+      localStorage.setItem("ts-remember", rememberMe.checked ? "1" : "0");
+      const { error } = await client.auth.signInWithOAuth({
+        provider: button.dataset.provider.toLowerCase(),
+        options: { redirectTo: new URL("../dashboard/dashboard.html", location.href).href }
+      });
+      if (error) showMessage(friendlyError(error, `${button.dataset.provider} sign-in failed.`));
     });
   });
-
-  // ==========================================
-  // TERMS AND PRIVACY PLACEHOLDERS
-  // ==========================================
-
-  const termsLink = $("terms-link");
-  const privacyLink = $("privacy-link");
-
-  if (termsLink) {
-    termsLink.addEventListener("click", (event) => {
-      event.preventDefault();
-      showMessage("The Terms of Service page has not been added yet.", "error");
-    });
-  }
-
-  if (privacyLink) {
-    privacyLink.addEventListener("click", (event) => {
-      event.preventDefault();
-      showMessage("The Privacy Policy page has not been added yet.", "error");
-    });
-  }
 
   // ==========================================
   // SESSION CHECK
   // ==========================================
 
   async function checkSession() {
-    try {
-      const client = getSupabaseClient();
-      const { data, error } = await client.auth.getSession();
-
-      if (error) throw error;
-
-      if (data.session) {
-        window.location.href = "../dashboard/dashboard.html";
-      }
-    } catch (error) {
-      console.error("Session check error:", error.message);
-    }
+    if (!client) return showMessage("TripSync couldn't load its sign-in service. Refresh the page and try again.");
+    const linkError = AUTH_LINK.get("error_description");
+    if (linkError) return showMessage(`${linkError.replace(/\+/g, " ")}. Please try again.`);
+    const { data } = await client.auth.getSession();
+    if (data.session) location.replace("../dashboard/dashboard.html");
   }
 
-  // Initial state
-  setMode("login");
+  if (pendingEmail) openVerify(pendingEmail);
+  else setMode("login");
   checkSession();
 });

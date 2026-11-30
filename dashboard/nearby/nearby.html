@@ -3,35 +3,35 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#2c93d6" />
+  <meta name="theme-color" content="#2F80ED" />
   <title>TripSync — Where to go</title>
+  <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
   <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="../dashboard.css" />
-  <link rel="stylesheet" href="../itinerary/itinerary.css" />
-  <link rel="stylesheet" href="nearby.css" />
+  <link rel="stylesheet" href="../dashboard.css?v=n2c" />
+  <link rel="stylesheet" href="../itinerary/itinerary.css?v=n2c" />
+  <link rel="stylesheet" href="nearby.css?v=n2c" />
+  <link rel="stylesheet" href="../../assets/theme.css?v=n2c" />
 </head>
 <body>
   <div class="app-shell top-layout">
     <header class="top-nav">
       <div class="top-nav-inner">
-        <a class="brand" href="../dashboard.html" aria-label="TripSync home"><span class="brand-mark">✦</span><span>Trip<span class="brand-light">Sync</span></span></a>
+        <a class="brand" href="../dashboard.html" aria-label="TripSync home"><img class="brand-logo" src="../../assets/logo-mark.svg" alt="" width="36" height="36" /><span class="brand-word">Trip<span class="brand-light">Sync</span></span></a>
         <nav class="top-links" aria-label="Main navigation">
-          <a class="top-link" href="../dashboard.html">Overview</a>
-          <a class="top-link" href="../trips/trips.html">My trips <span class="nav-count" id="nav-trip-count" hidden>0</span></a>
-          <a class="top-link" href="../itinerary/itinerary.html">Itinerary</a>
-          <a class="top-link" href="../budget/budget.html">Budget</a>
-          <a class="top-link active" href="nearby.html" aria-current="page">Where to go</a>
-          <a class="top-link" href="../saved/saved.html">Saved</a>
-          <a class="top-link" href="../dashboard.html#destinations">Explore</a>
+          <a class="top-link" data-nav="overview" href="../dashboard.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg><span class="nav-label">Overview</span></a>
+          <a class="top-link" data-nav="trips" href="../trips/trips.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="7.5" width="17" height="12" rx="2.5"/><path d="M9 7.5V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5v2"/><path d="M3.5 12.5h17"/></svg><span class="nav-label">Trips </span><span class="nav-count" id="nav-trip-count" hidden>0</span></a>
+          <a class="top-link" data-nav="itinerary" href="../itinerary/itinerary.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/><path d="M8 14h3M8 17h6"/></svg><span class="nav-label">Itinerary</span></a>
+          <a class="top-link active" aria-current="page" data-nav="nearby" href="../nearby/nearby.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span class="nav-label">Where to Go</span></a>
+          <a class="top-link" data-nav="saved" href="../saved/saved.html"><svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.5s-7.5-4.6-7.5-9.7A4.2 4.2 0 0 1 12 7.4a4.2 4.2 0 0 1 7.5 2.4c0 5.1-7.5 9.7-7.5 9.7z"/></svg><span class="nav-label">Saved</span></a>
         </nav>
         <div class="top-actions">
           <button class="icon-button theme-toggle" id="theme-toggle" aria-label="Toggle dark mode" type="button"><span class="moon">☾</span><span class="sun">☀</span></button>
-          <span class="top-greeting">Good day, <strong id="top-name">Traveler</strong></span>
+          <span class="top-greeting"><small>Signed in as</small><strong id="top-name">Traveler</strong></span>
           <span class="avatar avatar-small" id="top-avatar">TS</span>
           <button class="icon-button logout-icon" id="logout-button" type="button" aria-label="Log out" title="Log out">↪</button>
         </div>
@@ -75,16 +75,37 @@
 
       <div class="map-box near-map" id="near-map"></div>
 
+      <div class="discover-bar">
+        <div class="category-chips" id="category-chips" role="group" aria-label="What are you looking for?">
+          <button type="button" data-group="landmark" class="active" aria-pressed="true">🏛 Landmarks</button>
+          <button type="button" data-group="attraction" aria-pressed="false">🎡 Attractions</button>
+          <button type="button" data-group="restaurant" aria-pressed="false">🍜 Restaurants</button>
+          <button type="button" data-group="hotel" aria-pressed="false">🛏 Hotels</button>
+          <button type="button" data-group="shopping" aria-pressed="false">🛍 Shopping</button>
+          <button type="button" data-group="park" aria-pressed="false">🌳 Parks &amp; outdoors</button>
+          <button type="button" data-group="other" aria-pressed="false">✦ Other</button>
+        </div>
+        <form class="near-search" id="near-search" role="search">
+          <input type="search" id="near-query" placeholder="Filter, or press Enter to search the whole city" aria-label="Search places" maxlength="100" />
+          <button class="ghost-button" type="submit">Search</button>
+        </form>
+      </div>
+
       <div class="near-toolbar">
         <h2 id="near-count">Places nearby</h2>
+        <select class="trip-sort" id="near-sort" aria-label="Sort places">
+          <option value="popular">Most popular</option>
+          <option value="near">Nearest</option>
+        </select>
         <div class="radius-chips" id="radius-chips">
           <button type="button" data-radius="2000">2 km</button>
           <button type="button" data-radius="5000" class="active">5 km</button>
           <button type="button" data-radius="10000">10 km</button>
+          <button type="button" data-radius="20000">20 km</button>
         </div>
       </div>
       <section class="near-grid" id="near-grid"></section>
-      <p class="near-credit">Places and photos from Wikipedia · Addresses from OpenStreetMap</p>
+      <p class="near-credit">Places from Wikipedia and OpenStreetMap contributors. Ratings aren't available from these free sources; hotel stars are shown when OpenStreetMap has them.</p>
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -93,8 +114,10 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
-  <script src="../../supabase/supabase-config.js"></script>
-  <script src="../travel-api.js"></script>
-  <script src="nearby.js"></script>
+  <script src="../../supabase/supabase-config.js?v=n2c"></script>
+  <script src="../common.js?v=n2c"></script>
+  <script src="../travel-api.js?v=n2c"></script>
+  <script src="../add-to-trip.js?v=n2c"></script>
+  <script src="nearby.js?v=n2c"></script>
 </body>
 </html>

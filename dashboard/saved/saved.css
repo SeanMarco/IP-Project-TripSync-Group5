@@ -11,7 +11,7 @@
 .saved-card:hover .saved-remove,.saved-remove:focus-visible{opacity:1}
 .saved-remove:hover{background:var(--red);border-color:var(--red)}
 .saved-body{flex:1;display:grid;align-content:start;gap:3px;padding:14px 16px 10px}
-.saved-body strong{font:800 16px Manrope,sans-serif;color:var(--ink)}
+.saved-body strong{font:800 16px 'Plus Jakarta Sans',sans-serif;color:var(--ink)}
 .saved-body span{font-size:12px;color:var(--muted)}
 .saved-body small{margin-top:4px;font-size:10px;font-weight:700;color:var(--blue)}
 .saved-actions{display:flex;gap:6px;padding:0 16px 16px}
@@ -19,4 +19,6 @@
 .saved-actions .ghost-button{padding:0 10px}
 @media(hover:none){.saved-remove{opacity:1}}
 @media(max-width:1000px){.saved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:640px){.saved-grid{grid-template-columns:1fr}.welcome-row .trip-filters{width:100%}}
+@media(max-width:640px){.saved-grid{grid-template-columns:1fr}.welcome-row .trip-filters{width:100%}}.saved-notes{font-size:11px;color:var(--muted);white-space:pre-line;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.saved-kind.is-idea{background:#7c5cd6}
+.saved-actions button{flex:1;justify-content:center;height:36px;font-size:11px}

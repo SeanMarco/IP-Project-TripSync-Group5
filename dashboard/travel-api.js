@@ -295,18 +295,31 @@ const TravelAPI = (() => {
     });
   }
 
+  const mapKey = typeof GEOAPIFY_MAP_KEY !== 'undefined' ? GEOAPIFY_MAP_KEY : '';
+  const isDark = () => document.documentElement.dataset.theme === 'dark';
+  const mapStyle = (dark) => mapKey
+    ? `https://maps.geoapify.com/v1/styles/${dark ? 'dark-matter' : 'osm-bright-smooth'}/style.json?apiKey=${mapKey}`
+    : `https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'bright'}`;
+  const mapCredit = mapKey
+    ? 'Powered by <a href="https://www.geoapify.com" target="_blank">Geoapify</a> &copy; OpenStreetMap'
+    : '&copy; <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; OpenStreetMap';
+
   function addBaseMap(map) {
     if (window.maplibregl && L.maplibreGL) {
       let layer = null;
       try {
-        layer = L.maplibreGL({
-          style: 'https://tiles.openfreemap.org/styles/liberty',
-          attribution: '&copy; <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; OpenStreetMap'
-        });
+        let dark = isDark();
+        layer = L.maplibreGL({ style: mapStyle(dark), attribution: mapCredit });
         layer.addTo(map);
         const gl = layer.getMaplibreMap();
         if (gl.isStyleLoaded()) englishLabels(gl);
         else gl.once('load', () => englishLabels(gl));
+        new MutationObserver(() => {
+          if (isDark() === dark) return;
+          dark = isDark();
+          gl.setStyle(mapStyle(dark));
+          gl.once('style.load', () => englishLabels(gl));
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
         return layer;
       } catch (error) {
         console.error('English map unavailable, using standard map:', error);

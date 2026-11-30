@@ -12,10 +12,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="../dashboard.css?v=n2c" />
-  <link rel="stylesheet" href="../itinerary/itinerary.css?v=n2c" />
-  <link rel="stylesheet" href="nearby.css?v=n2c" />
-  <link rel="stylesheet" href="../../assets/theme.css?v=n2c" />
+  <link rel="stylesheet" href="../dashboard.css?v=n2d" />
+  <link rel="stylesheet" href="../itinerary/itinerary.css?v=n2d" />
+  <link rel="stylesheet" href="nearby.css?v=n2d" />
+  <link rel="stylesheet" href="../../assets/theme.css?v=n2d" />
 </head>
 <body>
   <div class="app-shell top-layout">
@@ -79,11 +79,22 @@
         <div class="category-chips" id="category-chips" role="group" aria-label="What are you looking for?">
           <button type="button" data-group="landmark" class="active" aria-pressed="true">🏛 Landmarks</button>
           <button type="button" data-group="attraction" aria-pressed="false">🎡 Attractions</button>
+          <button type="button" data-group="museum" aria-pressed="false">🖼 Museums &amp; galleries</button>
           <button type="button" data-group="restaurant" aria-pressed="false">🍜 Restaurants</button>
+          <button type="button" data-group="cafe" aria-pressed="false">☕ Cafés &amp; desserts</button>
+          <button type="button" data-group="bar" aria-pressed="false">🍸 Bars &amp; nightlife</button>
           <button type="button" data-group="hotel" aria-pressed="false">🛏 Hotels</button>
-          <button type="button" data-group="shopping" aria-pressed="false">🛍 Shopping</button>
-          <button type="button" data-group="park" aria-pressed="false">🌳 Parks &amp; outdoors</button>
-          <button type="button" data-group="other" aria-pressed="false">✦ Other</button>
+          <button type="button" data-group="shopping" aria-pressed="false">🛍 Malls &amp; shops</button>
+          <button type="button" data-group="market" aria-pressed="false">🧺 Markets</button>
+          <button type="button" data-group="park" aria-pressed="false">🌳 Parks &amp; gardens</button>
+          <button type="button" data-group="beach" aria-pressed="false">🏖 Beaches</button>
+          <button type="button" data-group="nature" aria-pressed="false">⛰ Nature &amp; viewpoints</button>
+          <button type="button" data-group="religion" aria-pressed="false">⛪ Churches &amp; temples</button>
+          <button type="button" data-group="entertainment" aria-pressed="false">🎭 Entertainment</button>
+          <button type="button" data-group="wellness" aria-pressed="false">💆 Spas &amp; wellness</button>
+          <button type="button" data-group="sports" aria-pressed="false">🏄 Activities &amp; sports</button>
+          <button type="button" data-group="essentials" aria-pressed="false">💊 Essentials</button>
+          <button type="button" data-group="transport" aria-pressed="false">🚌 Transport</button>
         </div>
         <form class="near-search" id="near-search" role="search">
           <input type="search" id="near-query" placeholder="Filter, or press Enter to search the whole city" aria-label="Search places" maxlength="100" />
@@ -114,10 +125,10 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
-  <script src="../../supabase/supabase-config.js?v=n2c"></script>
-  <script src="../common.js?v=n2c"></script>
-  <script src="../travel-api.js?v=n2c"></script>
-  <script src="../add-to-trip.js?v=n2c"></script>
-  <script src="nearby.js?v=n2c"></script>
+  <script src="../../supabase/supabase-config.js?v=n2d"></script>
+  <script src="../common.js?v=n2d"></script>
+  <script src="../travel-api.js?v=n2d"></script>
+  <script src="../add-to-trip.js?v=n2d"></script>
+  <script src="nearby.js?v=n2d"></script>
 </body>
 </html>

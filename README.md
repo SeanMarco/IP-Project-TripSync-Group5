@@ -21,7 +21,7 @@ Pages, in order: **Overview → Trips → Itinerary → Where to Go → Saved**.
 | Overview | Upcoming, ongoing, completed and total trips, coming-up activities, recently saved places, map and weather for the next trip, checklist, Plan trip |
 | Trips | Create, edit, delete and restore trips with notes, search, sort, Planning / Ongoing / Completed filters, **Plan →** to continue in Itinerary |
 | Itinerary | Stays (hotel name with auto-search, address, dates); day-by-day view with the stay for each night and check-out → check-in days; activities with times, notes and reordering; a timeline view; 🗺 Directions from one stop to the next |
-| Where to Go | Landmarks, attractions, restaurants, hotels, shopping, parks and other places near your stay, your location or the city center; search; save; ＋ Itinerary asks which trip and which day |
+| Where to Go | 18 kinds of places (landmarks, attractions, museums, restaurants, cafés, bars, hotels, malls, markets, parks, beaches, nature, churches, entertainment, spas, activities, essentials, transport) near your stay, your location or the city center; search; save; ＋ Itinerary asks which trip and which day |
 | Saved | Places, restaurants, attractions, hotels, destinations and travel ideas; filter, search, remove, and add to a trip on a chosen day |
 
 ### Trip rules

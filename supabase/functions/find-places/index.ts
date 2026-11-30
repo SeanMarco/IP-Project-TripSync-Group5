@@ -9,23 +9,45 @@ const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
 const OTM_KINDS: Record<string, string> = {
-  landmark: "historic,architecture,religion",
-  attraction: "museums,amusements,cultural,theatres_and_entertainments,urban_environment",
-  park: "natural,gardens_and_parks,beaches,view_points",
-  restaurant: "foods",
+  landmark: "historic,architecture",
+  attraction: "amusements,urban_environment",
+  museum: "museums",
+  restaurant: "restaurants,fast_food,food_courts",
+  cafe: "cafes",
+  bar: "bars,pubs,nightclubs,biergartens",
   hotel: "accomodations",
-  shopping: "shops,marketplaces",
-  other: "interesting_places",
+  shopping: "malls,supermarkets,outdoor",
+  market: "marketplaces",
+  park: "gardens_and_parks",
+  beach: "beaches",
+  nature: "natural,view_points",
+  religion: "religion",
+  entertainment: "theatres_and_entertainments",
+  wellness: "baths_and_saunas",
+  sports: "sport",
+  essentials: "banks",
+  transport: "transport",
 };
 
 const GEO_CATS: Record<string, string> = {
   landmark: "tourism.sights,heritage",
-  attraction: "tourism.attraction,entertainment",
-  park: "leisure.park,natural,beach",
-  restaurant: "catering",
+  attraction: "tourism.attraction,entertainment.theme_park,entertainment.zoo,entertainment.aquarium,entertainment.water_park",
+  museum: "entertainment.museum,entertainment.culture.gallery",
+  restaurant: "catering.restaurant,catering.fast_food,catering.food_court",
+  cafe: "catering.cafe,catering.ice_cream",
+  bar: "catering.bar,catering.pub,catering.biergarten,adult.nightclub",
   hotel: "accommodation",
-  shopping: "commercial.shopping_mall,commercial.marketplace",
-  other: "religion,entertainment",
+  shopping: "commercial.shopping_mall,commercial.department_store,commercial.gift_and_souvenir,commercial.supermarket",
+  market: "commercial.marketplace",
+  park: "leisure.park",
+  beach: "beach",
+  nature: "natural,national_park,tourism.attraction.viewpoint",
+  religion: "religion.place_of_worship",
+  entertainment: "entertainment.cinema,entertainment.culture,entertainment.bowling_alley,entertainment.amusement_arcade,entertainment.escape_game",
+  wellness: "leisure.spa,service.beauty.massage",
+  sports: "sport",
+  essentials: "healthcare.pharmacy,healthcare.hospital,service.financial.atm,service.financial.bank,service.police",
+  transport: "public_transport,airport,rental.car,rental.bicycle",
 };
 
 const label = (kinds = "") => kinds.split(",")[0]?.replace(/_/g, " ") ?? "";
@@ -33,8 +55,8 @@ const label = (kinds = "") => kinds.split(",")[0]?.replace(/_/g, " ") ?? "";
 async function openTripMap(lat: number, lng: number, radius: number, group: string) {
   const key = Deno.env.get("OPENTRIPMAP_KEY");
   if (!key) return [];
-  const url = `https://api.opentripmap.com/0.1/en/places/radius?radius=${radius}&lat=${lat}&lon=${lng}&kinds=${OTM_KINDS[group]}&rate=1&format=json&limit=300&apikey=${key}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(12_000) }).catch(() => null);
+  const url = `https://api.opentripmap.com/0.1/en/places/radius?radius=${radius}&lat=${lat}&lon=${lng}&kinds=${OTM_KINDS[group]}&rate=1&format=json&limit=150&apikey=${key}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(8_000) }).catch(() => null);
   if (!res?.ok) return [];
   const rows = await res.json().catch(() => []);
   return (Array.isArray(rows) ? rows : [])
@@ -48,8 +70,8 @@ async function openTripMap(lat: number, lng: number, radius: number, group: stri
 async function geoapify(lat: number, lng: number, radius: number, group: string) {
   const key = Deno.env.get("GEOAPIFY_KEY");
   if (!key) return [];
-  const url = `https://api.geoapify.com/v2/places?categories=${GEO_CATS[group]}&filter=circle:${lng},${lat},${radius}&bias=proximity:${lng},${lat}&limit=200&apiKey=${key}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(12_000) }).catch(() => null);
+  const url = `https://api.geoapify.com/v2/places?categories=${GEO_CATS[group]}&filter=circle:${lng},${lat},${radius}&bias=proximity:${lng},${lat}&limit=150&apiKey=${key}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(8_000) }).catch(() => null);
   if (!res?.ok) return [];
   const data = await res.json().catch(() => ({}));
   return (data.features ?? [])

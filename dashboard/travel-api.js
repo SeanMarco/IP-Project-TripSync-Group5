@@ -137,30 +137,40 @@ const TravelAPI = (() => {
       .filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng));
   });
 
-  const OVERPASS = {
-    restaurant: '[amenity~"^(restaurant|cafe|fast_food|food_court)$"]',
-    hotel: '[tourism~"^(hotel|hostel|guest_house|motel|apartment|resort)$"]',
-    attraction: '[tourism~"^(attraction|museum|zoo|theme_park|aquarium|gallery)$"]',
-    landmark: '[historic~"^(monument|memorial|castle|church|fort|ruins|building|landmark)$"]',
-    shopping: '[shop~"^(mall|department_store|souvenir)$"]',
-    market: '[amenity=marketplace]',
-    park: '[leisure~"^(park|nature_reserve|garden)$"]',
-    viewpoint: '[tourism=viewpoint]',
-    beach: '[natural=beach]',
-    other: '[amenity~"^(place_of_worship|theatre|arts_centre|cinema)$"]'
+  const OSM = {
+    landmark: ['[historic~"^(monument|memorial|castle|fort|ruins|building|landmark|archaeological_site|city_gate|tower|palace)$"]', '[man_made=lighthouse]'],
+    attraction: ['[tourism~"^(attraction|theme_park|zoo|aquarium)$"]', '[leisure=water_park]'],
+    museum: ['[tourism~"^(museum|gallery)$"]'],
+    restaurant: ['[amenity~"^(restaurant|fast_food|food_court)$"]'],
+    cafe: ['[amenity~"^(cafe|ice_cream)$"]', '[shop~"^(bakery|pastry|confectionery)$"]'],
+    bar: ['[amenity~"^(bar|pub|nightclub|biergarten)$"]'],
+    hotel: ['[tourism~"^(hotel|hostel|guest_house|motel|apartment|resort|chalet)$"]'],
+    shopping: ['[shop~"^(mall|department_store|souvenir|gift|art|books|supermarket)$"]'],
+    market: ['[amenity=marketplace]'],
+    park: ['[leisure~"^(park|garden)$"]'],
+    beach: ['[natural=beach]', '[leisure=beach_resort]'],
+    nature: ['[tourism=viewpoint]', '[natural~"^(peak|volcano|cave_entrance|hot_spring|spring)$"]', '[waterway=waterfall]', '[leisure=nature_reserve]'],
+    religion: ['[amenity=place_of_worship]'],
+    entertainment: ['[amenity~"^(cinema|theatre|arts_centre|casino|karaoke_box)$"]', '[leisure~"^(bowling_alley|amusement_arcade|escape_game)$"]'],
+    wellness: ['[leisure~"^(spa|sauna)$"]', '[shop=massage]', '[amenity=public_bath]'],
+    sports: ['[leisure~"^(sports_centre|golf_course|stadium|fitness_centre|ice_rink|marina|horse_riding)$"]', '[amenity=dive_centre]', '[shop=scuba_diving]'],
+    essentials: ['[amenity~"^(pharmacy|hospital|clinic|atm|bank|bureau_de_change|police)$"]'],
+    transport: ['[amenity~"^(bus_station|ferry_terminal|car_rental|bicycle_rental|taxi)$"]', '[railway=station]', '[aeroway=aerodrome][iata]']
   };
-  const GROUPS = { restaurant: ['restaurant'], hotel: ['hotel'], attraction: ['attraction'], landmark: ['landmark'], shopping: ['shopping', 'market'], park: ['park', 'viewpoint', 'beach'], other: ['other'] };
+  const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
   const overpass = async (query) => {
-    const res = await timedFetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: new URLSearchParams({ data: `[out:json][timeout:25];${query}` }) }, 30000);
-    if (!res.ok) throw new Error(`Overpass ${res.status}`);
-    return (await res.json()).elements || [];
+    for (const url of OVERPASS_URLS) {
+      const res = await timedFetch(url, { method: 'POST', body: new URLSearchParams({ data: `[out:json][timeout:15];${query}` }) }, 16000).catch(() => null);
+      if (res?.ok) return (await res.json()).elements || [];
+    }
+    throw new Error('Overpass unavailable');
   };
 
   const address = (t) => [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city'] || t['addr:suburb']].filter(Boolean).join(', ');
 
   const placesByCategory = (lat, lng, radius, group) => memo(`osm:${group}:${lat.toFixed(4)},${lng.toFixed(4)}:${radius}`, async () => {
-    const parts = GROUPS[group].map((key) => `nwr(around:${radius},${lat},${lng})${OVERPASS[key]}[name];`).join('');
+    const parts = OSM[group].map((tag) => `nwr(around:${radius},${lat},${lng})${tag}[name];`).join('');
     const rows = await overpass(`(${parts});out center tags 200;`);
     return rows.map((el) => {
       const t = el.tags || {};
@@ -168,7 +178,7 @@ const TravelAPI = (() => {
       const pLng = el.lon ?? el.center?.lon;
       return {
         id: `osm-${el.type}-${el.id}`, name: t['name:en'] || t.name, lat: pLat, lng: pLng, group,
-        description: [t.cuisine && t.cuisine.replace(/_/g, ' ').replace(/;/g, ', '), t.tourism || t.amenity || t.leisure || t.historic || t.shop || t.natural].filter(Boolean)[0] || '',
+        description: [t.cuisine && t.cuisine.replace(/_/g, ' ').replace(/;/g, ', '), t.tourism || t.amenity || t.leisure || t.historic || t.shop || t.natural || t.man_made || t.railway || t.aeroway || (t.waterway && 'waterfall')].filter(Boolean)[0] || '',
         address: address(t), hours: t.opening_hours || '', phone: t.phone || t['contact:phone'] || '', website: t.website || t['contact:website'] || '',
         stars: Number(t.stars) || null, photo: null, url: `https://www.openstreetmap.org/${el.type}/${el.id}`
       };
@@ -176,9 +186,13 @@ const TravelAPI = (() => {
   });
 
   const WIKIDATA_TYPES = {
-    landmark: 'wd:Q4989906 wd:Q16970 wd:Q23413 wd:Q57821 wd:Q839954 wd:Q44539 wd:Q32815 wd:Q12518 wd:Q2977',
-    attraction: 'wd:Q570116 wd:Q33506 wd:Q207694 wd:Q194195 wd:Q43501 wd:Q2281788 wd:Q1060829',
-    park: 'wd:Q22698 wd:Q40080 wd:Q1107656 wd:Q46169 wd:Q34038 wd:Q35509 wd:Q8502'
+    landmark: 'wd:Q4989906 wd:Q23413 wd:Q57821 wd:Q839954 wd:Q12518 wd:Q39715 wd:Q16560',
+    attraction: 'wd:Q570116 wd:Q194195 wd:Q43501 wd:Q2281788 wd:Q1060829',
+    museum: 'wd:Q33506 wd:Q207694 wd:Q1007870',
+    park: 'wd:Q22698 wd:Q1107656 wd:Q167346',
+    beach: 'wd:Q40080',
+    nature: 'wd:Q34038 wd:Q8502 wd:Q35509 wd:Q46169 wd:Q8072',
+    religion: 'wd:Q16970 wd:Q44539 wd:Q32815 wd:Q2977 wd:Q44613 wd:Q5393308'
   };
 
   const wikidata = (lat, lng, radius, group) => memo(`wd:${group}:${lat.toFixed(4)},${lng.toFixed(4)}:${radius}`, async () => {
@@ -216,9 +230,16 @@ const TravelAPI = (() => {
 
   function mergePlaces(...lists) {
     const out = [];
+    const byName = new Map();
     lists.flat().filter(Boolean).forEach((p) => {
-      const twin = out.find((q) => sameName(q.name) === sameName(p.name) && closeBy(q, p));
-      if (!twin) return out.push({ ...p });
+      const key = sameName(p.name);
+      const twins = byName.get(key) || [];
+      const twin = twins.find((q) => closeBy(q, p));
+      if (!twin) {
+        const copy = { ...p };
+        byName.set(key, [...twins, copy]);
+        return out.push(copy);
+      }
       ['photo', 'description', 'address', 'hours', 'website', 'url'].forEach((k) => { if (!twin[k] && p[k]) twin[k] = p[k]; });
       twin.rate = Math.max(twin.rate || 0, p.rate || 0);
     });

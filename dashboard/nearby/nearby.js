@@ -13,9 +13,21 @@
   let map = null;
   let layer = null;
   let loadToken = 0;
+  let limit = 60;
+  let prefetched = '';
+  let typing = null;
 
-  const GROUP_LABEL = { landmark: 'Landmark', attraction: 'Attraction', restaurant: 'Restaurant', hotel: 'Hotel', shopping: 'Shopping', park: 'Outdoors', other: 'Place', search: 'Search result' };
-  const SAVE_CATEGORY = { landmark: 'attraction', attraction: 'attraction', restaurant: 'restaurant', hotel: 'hotel' };
+  const PAGE = 60;
+  const PREFETCH = ['restaurant', 'attraction', 'cafe', 'park', 'hotel', 'museum', 'beach', 'shopping'];
+  const GROUP_LABEL = {
+    landmark: 'Landmark', attraction: 'Attraction', museum: 'Museum', restaurant: 'Restaurant', cafe: 'Café', bar: 'Bar', hotel: 'Hotel',
+    shopping: 'Shopping', market: 'Market', park: 'Park', beach: 'Beach', nature: 'Nature', religion: 'Church & temple',
+    entertainment: 'Entertainment', wellness: 'Spa', sports: 'Activity', essentials: 'Essentials', transport: 'Transport', search: 'Search result'
+  };
+  const SAVE_CATEGORY = {
+    landmark: 'attraction', attraction: 'attraction', museum: 'attraction', park: 'attraction', beach: 'attraction', nature: 'attraction',
+    religion: 'attraction', entertainment: 'attraction', sports: 'attraction', restaurant: 'restaurant', cafe: 'restaurant', bar: 'restaurant', hotel: 'hotel'
+  };
 
   function distanceKm(a, b) {
     const rad = (x) => (x * Math.PI) / 180;
@@ -94,24 +106,46 @@
 
   const savedSpot = (p) => saved.find((s) => s.name === p.name && s.destination === trip.destination);
 
-  async function loadPlaces() {
+  function loadPlaces() {
     const token = ++loadToken;
+    const at = origin;
+    const g = group;
+    const r = radius;
+    const lists = [];
+    let pending = 2;
+    let baseFailed = false;
+    places = [];
+    limit = PAGE;
     $('#near-count').textContent = 'Finding places…';
     $('#near-grid').innerHTML = '<div class="empty-note">Looking around…</div>';
-    const [base, extra] = await Promise.all([
-      (group === 'landmark' ? TravelAPI.nearby(origin.lat, origin.lng, radius) : TravelAPI.placesByCategory(origin.lat, origin.lng, radius, group)).catch(() => null),
-      TravelAPI.morePlaces(origin.lat, origin.lng, radius, group)
-    ]);
-    if (token !== loadToken) return;
-    const found = base || extra.length ? TravelAPI.mergePlaces(base || [], extra) : null;
-    if (!found) {
-      places = [];
-      $('#near-count').textContent = 'Places nearby';
-      $('#near-grid').innerHTML = '<div class="empty-note"><strong>Couldn\'t load places</strong>The map service didn\'t answer. Check your connection, or try again in a minute.</div>';
-      return drawMap();
+
+    const add = (list, isBase) => {
+      pending--;
+      if (isBase && !list) baseFailed = true;
+      lists.push(list || []);
+      if (token !== loadToken) return;
+      places = TravelAPI.mergePlaces(...lists).map((p) => ({ ...p, group: p.group || g, km: distanceKm(at, p) })).filter((p) => p.km <= r / 1000);
+      if (!pending && !places.length && baseFailed) {
+        $('#near-count').textContent = 'Places nearby';
+        $('#near-grid').innerHTML = '<div class="empty-note"><strong>Couldn\'t load places</strong>The map service didn\'t answer. Check your connection, or try again in a minute.</div>';
+        return drawMap([]);
+      }
+      if (places.length || !pending) renderPlaces(pending > 0);
+      if (!pending) prefetch(at, r);
+    };
+
+    (g === 'landmark' ? TravelAPI.nearby(at.lat, at.lng, r) : TravelAPI.placesByCategory(at.lat, at.lng, r, g)).catch(() => null).then((list) => add(list, true));
+    TravelAPI.morePlaces(at.lat, at.lng, r, g).catch(() => []).then((list) => add(list, false));
+  }
+
+  async function prefetch(at, r) {
+    const key = `${at.lat},${at.lng},${r}`;
+    if (prefetched === key) return;
+    prefetched = key;
+    for (const g of PREFETCH) {
+      if (prefetched !== key) return;
+      await Promise.all([TravelAPI.placesByCategory(at.lat, at.lng, r, g).catch(() => null), TravelAPI.morePlaces(at.lat, at.lng, r, g).catch(() => [])]);
     }
-    places = found.map((p) => ({ ...p, group: p.group || group, km: distanceKm(origin, p) })).filter((p) => p.km <= radius / 1000);
-    renderPlaces();
   }
 
   function card(p, i) {
@@ -136,7 +170,7 @@
       </article>`;
   }
 
-  function renderPlaces() {
+  function renderPlaces(loading = false) {
     const q = $('#near-query').value.trim().toLowerCase();
     const popular = $('#near-sort').value === 'popular';
     const score = (p) => (p.rate || 0) + (p.photo ? 2 : 0) + (/wikipedia|wikidata/.test(p.url || '') ? 3 : 0);
@@ -144,11 +178,12 @@
       .sort((a, b) => (popular ? score(b) - score(a) : 0) || a.km - b.km);
     $('#near-count').textContent = group === 'search'
       ? `${TS.plural(shown.length, 'search result')}`
-      : `${TS.plural(shown.length, 'place')} within ${radius / 1000} km${q ? ` matching "${$('#near-query').value.trim()}"` : ''}`;
+      : `${TS.plural(shown.length, 'place')} within ${radius / 1000} km${q ? ` matching "${$('#near-query').value.trim()}"` : ''}${loading ? ' · finding more…' : ''}`;
+    const more = shown.length - limit;
     $('#near-grid').innerHTML = shown.length
-      ? shown.map(card).join('')
+      ? shown.slice(0, limit).map(card).join('') + (more > 0 ? `<button class="ghost-button near-more" type="button" data-more>Show ${Math.min(more, PAGE)} more (${more} left)</button>` : '')
       : `<div class="empty-note"><strong>${places.length ? 'Nothing matches that filter' : `No ${GROUP_LABEL[group].toLowerCase()} places found within ${radius / 1000} km`}</strong>${places.length ? 'Press Enter to search the whole city instead.' : 'Try a bigger distance or another category.'}</div>`;
-    drawMap(shown);
+    drawMap(shown.slice(0, limit));
   }
 
   async function searchCity(event) {
@@ -304,12 +339,25 @@
       setGroupChips();
       loadPlaces();
     });
-    $('#near-query').addEventListener('input', () => places.length && renderPlaces());
-    $('#near-sort').addEventListener('change', () => places.length && renderPlaces());
+    $('#near-query').addEventListener('input', () => {
+      clearTimeout(typing);
+      typing = setTimeout(() => {
+        limit = PAGE;
+        if (places.length) renderPlaces();
+      }, 200);
+    });
+    $('#near-sort').addEventListener('change', () => {
+      limit = PAGE;
+      if (places.length) renderPlaces();
+    });
     $('#near-search').addEventListener('submit', searchCity);
     $('#near-grid').addEventListener('click', (event) => {
       const add = event.target.closest('[data-add]');
       const save = event.target.closest('[data-save]');
+      if (event.target.closest('[data-more]')) {
+        limit += PAGE;
+        return renderPlaces();
+      }
       const find = (id) => places.find((p) => String(p.id) === id);
       if (add) {
         const p = find(add.dataset.add);

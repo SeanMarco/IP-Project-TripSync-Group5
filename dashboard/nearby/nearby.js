@@ -16,6 +16,8 @@
   let limit = 60;
   let prefetched = '';
   let typing = null;
+  let routeLayer = null;
+  let routeTo = null;
 
   const PAGE = 60;
   const PREFETCH = ['restaurant', 'attraction', 'cafe', 'park', 'hotel', 'museum', 'beach', 'shopping'];
@@ -108,6 +110,7 @@
 
   function loadPlaces() {
     const token = ++loadToken;
+    closeRoute();
     const at = origin;
     const g = group;
     const r = radius;
@@ -162,7 +165,7 @@
           <span class="near-dist">${howFar(p.km)}</span>
         </div>
         <div class="near-actions">
-          <a class="ghost-button" href="https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lng}&destination=${p.lat},${p.lng}" target="_blank" rel="noopener">Directions ↗</a>
+          <button class="ghost-button" type="button" data-route="${esc(p.id)}">🧭 Directions</button>
           <button class="ghost-button" type="button" data-add="${esc(p.id)}">＋ Itinerary</button>
           <button class="near-save${savedSpot(p) ? ' is-saved' : ''}" type="button" data-save="${esc(p.id)}" aria-pressed="${!!savedSpot(p)}" aria-label="Save ${esc(p.name)}">${savedSpot(p) ? '♥' : '♡'}</button>
           <a class="near-wiki" href="${esc(TS.safeUrl(p.website || p.url))}" target="_blank" rel="noopener" aria-label="More about ${esc(p.name)}">${/wikipedia/.test(p.url || '') && !p.website ? 'W' : 'ⓘ'}</a>
@@ -210,6 +213,7 @@
       TravelAPI.addBaseMap(map);
       TS.expandableMap(map, $('#near-map'));
       layer = L.layerGroup().addTo(map);
+      routeLayer = L.layerGroup().addTo(map);
     }
     layer.clearLayers();
     L.circleMarker([origin.lat, origin.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#FF6B5B', fillOpacity: 1 })
@@ -218,10 +222,48 @@
       L.marker([p.lat, p.lng], { title: p.name, alt: p.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${i + 1}</span>`, iconSize: [26, 26] }) })
         .bindPopup(`<b>${esc(p.name)}</b><br>${howFar(p.km)}`).addTo(layer);
     });
+    if (routeTo) return setTimeout(() => map.invalidateSize(), 0);
     const points = [[origin.lat, origin.lng], ...list.map((p) => [p.lat, p.lng])];
     if (points.length > 1) map.fitBounds(points, { padding: [30, 30], maxZoom: 15 });
     else map.setView(points[0], 14);
     setTimeout(() => map.invalidateSize(), 0);
+  }
+
+  const minutes = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? `${m % 60} min` : ''}` : `${m} min`);
+
+  function closeRoute() {
+    routeTo = null;
+    routeLayer?.clearLayers();
+    $('#near-route').hidden = true;
+  }
+
+  async function showRoute(p, profile) {
+    const from = origin;
+    profile = profile || (p.km < 1.5 ? 'foot' : 'car');
+    routeTo = { p, profile };
+    const mine = routeTo;
+    $('#near-route').hidden = false;
+    $('#near-route-title').textContent = `${from.label} → ${p.name}`;
+    document.querySelectorAll('#near-route-profiles [data-profile]').forEach((b) => b.classList.toggle('active', b.dataset.profile === profile));
+    $('#near-route-transit').href = `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${p.lat},${p.lng}&travelmode=transit`;
+    $('#near-route-result').textContent = 'Getting directions…';
+    $('#near-route-steps').innerHTML = '';
+    $('#near-map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const r = await TravelAPI.route(profile, from, p);
+    if (routeTo !== mine || !routeLayer) return;
+    routeLayer.clearLayers();
+    L.marker([p.lat, p.lng], { title: p.name, icon: L.divIcon({ className: 'near-pin', html: '<span>★</span>', iconSize: [26, 26] }) }).bindPopup(`<b>${esc(p.name)}</b>`).addTo(routeLayer);
+    if (!r) {
+      L.polyline([[from.lat, from.lng], [p.lat, p.lng]], { color: '#2F80ED', weight: 3, dashArray: '6 8' }).addTo(routeLayer);
+      map.fitBounds([[from.lat, from.lng], [p.lat, p.lng]], { padding: [40, 40] });
+      $('#near-route-result').textContent = `${p.km.toFixed(1)} km in a straight line. The routing service didn't answer, so try again in a minute.`;
+      return;
+    }
+    L.polyline(r.line, { color: '#FF6B5B', weight: 5, opacity: 0.85 }).addTo(routeLayer);
+    map.fitBounds(r.line, { padding: [30, 30] });
+    const how = { foot: 'walk', bike: 'bike ride', car: 'drive' }[profile];
+    $('#near-route-result').innerHTML = `About <b>${r.km.toFixed(1)} km</b>, <b>${minutes(r.minutes)}</b> ${how}. OpenStreetMap estimate, no live traffic.`;
+    $('#near-route-steps').innerHTML = TravelAPI.stepsHtml(r.steps);
   }
 
   function setGroupChips() {
@@ -351,9 +393,19 @@
       if (places.length) renderPlaces();
     });
     $('#near-search').addEventListener('submit', searchCity);
+    $('#near-route-close').addEventListener('click', () => {
+      closeRoute();
+      renderPlaces();
+    });
+    $('#near-route-profiles').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-profile]');
+      if (button && routeTo) showRoute(routeTo.p, button.dataset.profile);
+    });
     $('#near-grid').addEventListener('click', (event) => {
       const add = event.target.closest('[data-add]');
       const save = event.target.closest('[data-save]');
+      const go = event.target.closest('[data-route]');
+      if (go) return showRoute(places.find((p) => String(p.id) === go.dataset.route));
       if (event.target.closest('[data-more]')) {
         limit += PAGE;
         return renderPlaces();

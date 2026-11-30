@@ -74,6 +74,20 @@
       </section>
 
       <div class="map-box near-map" id="near-map"></div>
+      <div class="near-route" id="near-route" hidden>
+        <div class="near-route-head">
+          <strong id="near-route-title">Directions</strong>
+          <button class="modal-close" id="near-route-close" type="button" aria-label="Close directions">✕</button>
+        </div>
+        <div class="tag-picker" id="near-route-profiles">
+          <button type="button" data-profile="foot">🚶 Walk</button>
+          <button type="button" data-profile="bike">🚲 Bike</button>
+          <button type="button" data-profile="car">🚗 Drive</button>
+        </div>
+        <p class="route-result" id="near-route-result" role="status"></p>
+        <ol class="route-steps" id="near-route-steps"></ol>
+        <a class="text-link" id="near-route-transit" target="_blank" rel="noopener">Public transport (Google Maps) ↗</a>
+      </div>
 
       <div class="discover-bar">
         <div class="category-chips" id="category-chips" role="group" aria-label="What are you looking for?">

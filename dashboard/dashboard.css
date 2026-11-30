@@ -349,3 +349,11 @@ body.map-open::after{content:"";position:fixed;inset:0;z-index:94;background:rgb
 .ai-again{justify-self:start;padding:6px 10px;border:1px dashed var(--blue);border-radius:9px;background:none;color:var(--blue);font-size:12px;font-weight:700;cursor:pointer}
 .ai-again:hover{background:var(--blue-soft)}
 .ai-again:disabled{opacity:.6;cursor:wait}
+
+.route-steps{display:grid;gap:0;margin:0 0 10px;padding:0;list-style:none;counter-reset:step;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.route-steps:empty{display:none}
+.route-steps li{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid var(--line);font-size:12px;color:var(--ink);counter-increment:step}
+.route-steps li:first-child{border-top:0}
+.route-steps li::before{content:counter(step);flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-weight:800;font-size:11px}
+.route-steps li span{flex:1}
+.route-steps li small{color:var(--muted);white-space:nowrap}

@@ -254,11 +254,36 @@ const TravelAPI = (() => {
     })).filter((s, i, list) => list.findIndex((x) => x.name === s.name) === i).slice(0, 8);
   });
 
+  const stepText = ({ maneuver: m, name, distance }) => {
+    const onto = name ? ` onto ${name}` : '';
+    const side = m.modifier ? ` ${m.modifier}` : '';
+    const text = {
+      depart: `Start${name ? ` on ${name}` : ''}`,
+      arrive: 'Arrive at your destination',
+      turn: `Turn${side}${onto}`,
+      'new name': `Continue${onto}`,
+      continue: `Continue${side === ' straight' ? '' : side}${onto}`,
+      merge: `Merge${side}${onto}`,
+      'on ramp': `Take the ramp${side}${onto}`,
+      'off ramp': `Take the exit${side}${onto}`,
+      fork: `Keep${side} at the fork${onto}`,
+      'end of road': `At the end of the road, turn${side}${onto}`,
+      roundabout: `At the roundabout, take exit ${m.exit || 1}${onto}`,
+      rotary: `At the roundabout, take exit ${m.exit || 1}${onto}`
+    }[m.type] || `Go${side}${onto}`;
+    return { text, km: distance / 1000 };
+  };
+
   const route = (profile, a, b) => memo(`route:${profile}:${a.lat},${a.lng}:${b.lat},${b.lng}`, async () => {
-    const data = await getJSON(`https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson`);
+    const data = await getJSON(`https://routing.openstreetmap.de/routed-${profile}/route/v1/driving/${a.lng},${a.lat};${b.lng},${b.lat}?overview=full&geometries=geojson&steps=true`);
     const r = data.routes?.[0];
-    return r ? { km: r.distance / 1000, minutes: Math.max(1, Math.round(r.duration / 60)), line: r.geometry.coordinates.map(([x, y]) => [y, x]) } : null;
+    return r ? {
+      km: r.distance / 1000, minutes: Math.max(1, Math.round(r.duration / 60)), line: r.geometry.coordinates.map(([x, y]) => [y, x]),
+      steps: (r.legs?.[0]?.steps || []).map(stepText).filter((s, i, all) => s.km > 0.005 || i === all.length - 1)
+    } : null;
   });
+
+  const stepsHtml = (steps = []) => steps.map((s) => `<li><span>${s.text.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`)}</span>${s.km ? `<small>${s.km < 1 ? `${Math.round(s.km * 1000)} m` : `${s.km.toFixed(1)} km`}</small>` : ''}</li>`).join('');
 
   const ENGLISH = ['coalesce', ['get', 'name:en'], ['get', 'name_en'], ['get', 'name:latin'], ['get', 'name']];
 
@@ -309,5 +334,5 @@ const TravelAPI = (() => {
     return changed;
   }
 
-  return { geocode, wiki, searchPlaces, country, rate, weather, holidays, nearby, findPlace, placesByCategory, morePlaces, mergePlaces, stations, route, fillCovers, addBaseMap };
+  return { geocode, wiki, searchPlaces, country, rate, weather, holidays, nearby, findPlace, placesByCategory, morePlaces, mergePlaces, stations, route, stepsHtml, fillCovers, addBaseMap };
 })();

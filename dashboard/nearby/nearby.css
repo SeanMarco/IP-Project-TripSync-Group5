@@ -73,3 +73,6 @@
 
 .near-more{grid-column:1/-1;justify-self:center;min-width:220px}
 @media(min-width:900px){.category-chips{flex-wrap:wrap;overflow:visible}}
+.near-route{display:grid;gap:10px;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.near-route[hidden]{display:none}
+.near-route-head{display:flex;align-items:center;justify-content:space-between;gap:10px}

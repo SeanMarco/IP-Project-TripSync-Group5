@@ -589,12 +589,11 @@
     const b = to.point;
     profile = profile || (a && b && legKm(a, b) < 1.5 ? 'foot' : 'car');
     document.querySelectorAll('#route-profiles [data-profile]').forEach((btn) => btn.classList.toggle('active', btn.dataset.profile === profile));
-    const travel = { foot: 'walking', bike: 'bicycling', car: 'driving' }[profile];
     const end = (st) => encodeURIComponent(st.point ? `${st.point.lat},${st.point.lng}` : `${st.query}, ${trip.destination}`);
     const gmaps = (mode) => `https://www.google.com/maps/dir/?api=1&origin=${end(from)}&destination=${end(to)}&travelmode=${mode}`;
     $('#route-links').innerHTML = `<div class="route-legs">${routeStops.slice(1).map((st, i) => `<button type="button" data-leg="${i}" class="${i === routeLeg ? 'active' : ''}"><b>${i + 1} → ${i + 2}</b> ${esc(routeStops[i].name)} → ${esc(st.name)}</button>`).join('')}</div>`
-      + `<a class="ghost-button" target="_blank" rel="noopener" href="${gmaps(travel)}">Open in Google Maps ↗</a>`
-      + `<a class="ghost-button" target="_blank" rel="noopener" href="${gmaps('transit')}">Public transport ↗</a>`;
+      + `<a class="ghost-button" target="_blank" rel="noopener" href="${gmaps('transit')}">Public transport (Google Maps) ↗</a>`;
+    $('#route-steps').innerHTML = '';
 
     if (!routeLayer) return;
     routeLayer.clearLayers();
@@ -608,7 +607,7 @@
 
     const missing = [from, to].filter((st) => !st.point).map((st) => `"${st.name}"`);
     if (missing.length) {
-      $('#route-result').textContent = `Couldn't find ${missing.join(' and ')} on the map. Add an address to it, or use the Google Maps link.`;
+      $('#route-result').textContent = `Couldn't find ${missing.join(' and ')} on the map. Add an address to it.`;
       return;
     }
     $('#route-result').textContent = `Getting directions from ${from.name} to ${to.name}…`;
@@ -616,13 +615,14 @@
     if (routeDay !== date || routeStops[routeLeg] !== from) return;
     if (!r) {
       L.polyline([[a.lat, a.lng], [b.lat, b.lng]], { color: '#2F80ED', weight: 3, dashArray: '6 8' }).addTo(routeLayer);
-      $('#route-result').textContent = `${legKm(a, b).toFixed(1)} km in a straight line. The routing service didn't answer, so use the Google Maps link for turn-by-turn directions.`;
+      $('#route-result').textContent = `${legKm(a, b).toFixed(1)} km in a straight line. The routing service didn't answer, so try again in a minute for turn-by-turn directions.`;
       return;
     }
     L.polyline(r.line, { color: '#FF6B5B', weight: 5, opacity: 0.85 }).addTo(routeLayer);
     routeMap.fitBounds(r.line, { padding: [30, 30] });
     const how = { foot: 'walk', bike: 'bike ride', car: 'drive' }[profile];
     $('#route-result').innerHTML = `<b>${esc(from.name)} → ${esc(to.name)}</b>: about <b>${r.km.toFixed(1)} km</b>, ${humanMinutes(Math.max(1, Math.round(r.minutes)))} ${how}. OpenStreetMap estimate, no live traffic.`;
+    $('#route-steps').innerHTML = TravelAPI.stepsHtml(r.steps);
   }
 
   document.addEventListener('DOMContentLoaded', () => {

@@ -255,8 +255,8 @@ document.addEventListener("DOMContentLoaded", () => {
       strengthText.textContent = "Use at least 8 characters";
 
       if (data.session) {
-        await client.auth.signOut();
-        return backToLogin(email, "Account created successfully! You can now log in.");
+        showMessage("Account created! Taking you to your dashboard...", "success");
+        return location.replace("../dashboard/dashboard.html");
       }
 
       openVerify(email, "Account created! We emailed you a verification code.");
@@ -280,8 +280,9 @@ document.addEventListener("DOMContentLoaded", () => {
     run(verifyForm, "Verifying...", "Verify Email", async () => {
       const { error } = await client.auth.verifyOtp({ email: pendingEmail, token, type: "signup" });
       if (error) return showMessage(friendlyError(error, "That code didn't work."));
-      await client.auth.signOut();
-      backToLogin(pendingEmail, "Email verified! You can now log in.");
+      sessionStorage.removeItem("ts-verify-email");
+      showMessage("Email verified! Taking you to your dashboard...", "success");
+      location.replace("../dashboard/dashboard.html");
     });
   });
 

@@ -12,8 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-  <link rel="stylesheet" href="dashboard.css?v=n2d" />
-  <link rel="stylesheet" href="../assets/theme.css?v=n2d" />
+  <link rel="stylesheet" href="dashboard.css?v=n2g" />
+  <link rel="stylesheet" href="../assets/theme.css?v=n2g" />
 </head>
 <body>
   <div class="app-shell top-layout">
@@ -73,7 +73,7 @@
         <section class="panel" id="saved-panel"><div class="panel-heading"><div><h2>Recently saved</h2></div><a class="text-link" href="saved/saved.html">Saved <span>→</span></a></div><div class="feed" id="saved-feed"></div></section>
       </div>
 
-      <div class="section-heading destination-heading" id="destinations"><div><h2>Explore destinations</h2></div></div>
+      <div class="section-heading destination-heading" id="destinations"><div><h2>Explore destinations</h2><p class="explore-note" id="explore-note"></p></div><div class="explore-tabs" role="tablist" aria-label="Explore destinations"><button type="button" role="tab" data-explore="ai" class="active" aria-selected="true">✨ For you</button><button type="button" role="tab" data-explore="trending" aria-selected="false">🔥 Trending</button><button type="button" role="tab" data-explore="popular" aria-selected="false">👥 Popular on TripSync</button></div></div>
       <div class="destination-grid" id="destination-grid"></div>
     </main>
   </div>
@@ -108,14 +108,14 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../supabase/supabase-config.js?v=n2d"></script>
+  <script src="../supabase/supabase-config.js?v=n2g"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js"></script>
-  <script src="common.js?v=n2d"></script>
-  <script src="travel-api.js?v=n2d"></script>
-  <script src="trip-form.js?v=n2d"></script>
-  <script src="dashboard.js?v=n2d"></script>
-  <script src="trip-ai.js?v=n2d"></script>
+  <script src="common.js?v=n2g"></script>
+  <script src="travel-api.js?v=n2g"></script>
+  <script src="trip-form.js?v=n2g"></script>
+  <script src="dashboard.js?v=n2g"></script>
+  <script src="trip-ai.js?v=n2g"></script>
 </body>
 </html>

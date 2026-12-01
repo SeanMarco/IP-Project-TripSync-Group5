@@ -6,6 +6,9 @@
     trips: [],
     saved: [],
     destinations: [],
+    seeds: [],
+    explore: {},
+    exploreTab: 'ai',
     upcoming: [],
     itinerary: [],
     checklist: [],
@@ -33,7 +36,8 @@
     const live = new Set(state.trips.map((t) => t.id));
     const mine = (r) => (r.data || []).filter((row) => live.has(row.trip_id));
     state.saved = saved.data || [];
-    state.destinations = (dests.data || []).sort(() => Math.random() - 0.5).slice(0, 6);
+    state.seeds = (dests.data || []).sort(() => Math.random() - 0.5).slice(0, 6);
+    if (!state.destinations.length) state.destinations = state.seeds;
     const today = TS.today();
     const nowTime = `${TS.pad2(new Date().getHours())}:${TS.pad2(new Date().getMinutes())}`;
     state.upcoming = mine(items)
@@ -45,6 +49,7 @@
     renderFeeds();
     renderTrips();
     renderDestinations();
+    loadExplore(state.exploreTab);
     await loadFeaturedDetails();
     if (await TravelAPI.fillCovers(c, state.trips)) renderTrips();
   }
@@ -163,10 +168,9 @@
       $('#hero-chips').innerHTML = '';
       return;
     }
-    const savedIds = new Set(state.saved.map((s) => s.destination_id).filter(Boolean));
     grid.innerHTML = state.destinations
       .map((d) => {
-        const saved = savedIds.has(d.id);
+        const saved = !!savedFor(d);
         return `
         <div class="dest-card" data-plan="${esc(d.id)}" role="button" tabindex="0" aria-label="Plan a trip to ${esc(d.name)}">
           <div class="dest-photo${safeUrl(d.image_url) ? '' : ' photo-fallback'}"${bgStyle(d.image_url)}>
@@ -192,6 +196,60 @@
 
     $('#hero-chips').innerHTML = '<span>Popular:</span>' + state.destinations.slice(0, 5).map((d) => `<button class="hero-chip" type="button" data-plan="${esc(d.id)}">${esc(d.name)}</button>`).join('');
   }
+
+  const EXPLORE_NOTE = {
+    ai: 'Picked for you by AI, based on your trips and the time of year.',
+    trending: 'The most-read places on Wikipedia last month.',
+    popular: 'Where TripSync travelers are planning to go most.'
+  };
+  const EXPLORE_EMPTY = {
+    ai: 'AI picks aren\'t available right now, so here are our favorites.',
+    trending: 'Trending places couldn\'t load, so here are our favorites.',
+    popular: 'Not enough TripSync trips yet to rank places, so here are our favorites.'
+  };
+  const EXPLORE = {
+    ai: async () => {
+      const key = `ts-explore-ai:${state.trips.map((t) => t.destination).join('|')}`;
+      const cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+      if (cached) return cached;
+      const { data, error } = await TS.client.functions.invoke('suggest-destinations', {
+        body: { trips: state.trips.slice(0, 10).map((t) => ({ destination: t.destination, country: t.country || '' })), month: new Date().toLocaleString('en', { month: 'long' }) }
+      });
+      if (error || !data?.destinations?.length) throw error || new Error('No picks');
+      sessionStorage.setItem(key, JSON.stringify(data.destinations));
+      return data.destinations;
+    },
+    trending: () => TravelAPI.trendingPlaces(),
+    popular: async () => {
+      const { data, error } = await TS.client.rpc('popular_destinations', { max_rows: 6 });
+      if (error) throw error;
+      return (data || []).map((d) => ({ name: d.destination, country: d.country || '', tagline: `${TS.plural(Number(d.travelers), 'traveler')} planning a trip here` }));
+    }
+  };
+
+  async function loadExplore(tab) {
+    state.exploreTab = tab;
+    document.querySelectorAll('[data-explore]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.explore === tab);
+      b.setAttribute('aria-selected', String(b.dataset.explore === tab));
+    });
+    $('#explore-note').textContent = state.explore[tab] ? '' : 'Finding places…';
+    if (!state.explore[tab]) {
+      try {
+        state.explore[tab] = (await EXPLORE[tab]()).slice(0, 6).map((d, i) => ({ ...d, id: `${tab}-${i}` }));
+      } catch (error) {
+        console.error(`Explore (${tab}) failed:`, error);
+        state.explore[tab] = [];
+      }
+    }
+    if (state.exploreTab !== tab) return;
+    const list = state.explore[tab];
+    state.destinations = list.length ? list : state.seeds;
+    $('#explore-note').textContent = list.length ? EXPLORE_NOTE[tab] : EXPLORE_EMPTY[tab];
+    renderDestinations();
+  }
+
+  const savedFor = (d) => state.saved.find((s) => (s.destination_id ? s.destination_id === d.id : (s.name || '').toLowerCase() === d.name.toLowerCase()));
 
   const TOP_PLACES = [
     ['Bali', 'Indonesia'], ['London', 'United Kingdom'], ['Dubai', 'United Arab Emirates'], ['Hanoi', 'Vietnam'], ['Paris', 'France'],
@@ -274,7 +332,7 @@
     const dest = state.destinations.find((d) => d.id === destinationId);
     if (!dest) return;
 
-    const existing = state.saved.find((s) => s.destination_id === destinationId);
+    const existing = savedFor(dest);
     if (existing) {
       const { error } = await TS.client.from('saved_places').delete().eq('id', existing.id);
       if (error) return TS.toast(error.message || 'Could not remove that place.');
@@ -283,7 +341,7 @@
     } else {
       const { data, error } = await TS.client
         .from('saved_places')
-        .insert({ user_id: state.user.id, destination_id: dest.id, name: dest.name, destination: dest.name, country: dest.country, image_url: dest.image_url })
+        .insert({ user_id: state.user.id, destination_id: state.seeds.some((s) => s.id === dest.id) ? dest.id : null, name: dest.name, destination: dest.name, country: dest.country, image_url: dest.image_url })
         .select()
         .single();
       if (error) return TS.toast(error.code === '23505' ? 'That place is already saved.' : error.message || 'Could not save that place.');
@@ -527,6 +585,10 @@
       else if (card) planFromDestination(card.dataset.plan);
     };
     $('#destination-grid').addEventListener('click', onDestination);
+    document.querySelector('.explore-tabs').addEventListener('click', (event) => {
+      const tab = event.target.closest('[data-explore]');
+      if (tab && tab.dataset.explore !== state.exploreTab) loadExplore(tab.dataset.explore);
+    });
     $('#destination-grid').addEventListener('keydown', (event) => {
       if (event.key !== 'Enter' && event.key !== ' ') return;
       if (!event.target.closest('.destination-save, [data-plan]')) return;

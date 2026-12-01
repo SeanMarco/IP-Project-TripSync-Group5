@@ -357,3 +357,8 @@ body.map-open::after{content:"";position:fixed;inset:0;z-index:94;background:rgb
 .route-steps li::before{content:counter(step);flex:none;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:var(--blue-soft);color:var(--blue);font-weight:800;font-size:11px}
 .route-steps li span{flex:1}
 .route-steps li small{color:var(--muted);white-space:nowrap}
+.explore-note{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.explore-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.explore-tabs button{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:20px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:600}
+.explore-tabs button.active{background:var(--blue-soft);border-color:var(--blue);color:var(--blue-dark)}
+@media(max-width:700px){.destination-heading{flex-direction:column;align-items:flex-start}.explore-tabs{flex-wrap:nowrap;overflow-x:auto;max-width:100%}.explore-tabs button{flex:none}}

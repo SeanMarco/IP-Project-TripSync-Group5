@@ -347,5 +347,30 @@ const TravelAPI = (() => {
     return changed;
   }
 
-  return { geocode, wiki, searchPlaces, country, rate, weather, holidays, nearby, findPlace, placesByCategory, morePlaces, mergePlaces, stations, route, stepsHtml, fillCovers, addBaseMap };
+  const PLACE_WORDS = /\b(city|capital|country|island|islands|archipelago|town|municipality|province|region|metropolis|sovereign state|emirate|prefecture|national park|resort|state in|state of)\b/i;
+  const SKIP_TITLE = /^(Main_Page|Special:|Wikipedia:|Portal:|File:|Help:|Talk:|Category:|Template:)/;
+
+  const trendingPlaces = () => memo('trending', async () => {
+    let titles = [];
+    for (let back = 1; back <= 2 && !titles.length; back++) {
+      const d = new Date();
+      d.setDate(1);
+      d.setMonth(d.getMonth() - back);
+      const top = await getJSON(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/all-days`).catch(() => null);
+      titles = (top?.items?.[0]?.articles || []).map((a) => a.article).filter((t) => !SKIP_TITLE.test(t)).slice(0, 300);
+    }
+    const places = [];
+    for (let i = 0; i < titles.length && places.length < 12; i += 50) {
+      const batch = titles.slice(i, i + 50);
+      const data = await getJSON(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=coordinates|description|pageimages&piprop=thumbnail&pithumbsize=800&titles=${encodeURIComponent(batch.join('|'))}`).catch(() => null);
+      Object.values(data?.query?.pages || {})
+        .filter((p) => p.coordinates && PLACE_WORDS.test(p.description || ''))
+        .map((p) => ({ p, rank: batch.indexOf(p.title.replace(/ /g, '_')) }))
+        .sort((a, b) => (a.rank < 0 ? 99 : a.rank) - (b.rank < 0 ? 99 : b.rank))
+        .forEach(({ p }) => places.push({ name: p.title, country: '', tagline: p.description.charAt(0).toUpperCase() + p.description.slice(1), image_url: p.thumbnail?.source || null }));
+    }
+    return places;
+  });
+
+  return { trendingPlaces, geocode, wiki, searchPlaces, country, rate, weather, holidays, nearby, findPlace, placesByCategory, morePlaces, mergePlaces, stations, route, stepsHtml, fillCovers, addBaseMap };
 })();

@@ -8,15 +8,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const hint = $('#dest-hint');
   const button = $('#ai-suggest');
   const chips = $('#ai-chips');
-  const tagButton = $('#ai-suggest-tagline');
-  const tagChips = $('#ai-tagline-chips');
   const client = typeof supabaseClient !== 'undefined' ? supabaseClient : null;
 
-  const seen = { names: [], taglines: [] };
-  const resetSeen = () => {
-    seen.names = [];
-    seen.taglines = [];
-  };
+  let aiTag = '';
+  let seen = [];
+  const resetSeen = () => (seen = []);
 
   country.addEventListener('input', () => (country.dataset.auto = ''));
   destination.addEventListener('input', resetSeen);
@@ -85,29 +81,29 @@ document.addEventListener('DOMContentLoaded', () => {
     return [0, 1, 2].map((i) => all[(round * 3 + i) % all.length]);
   }
 
-  function showChips(box, suggestions, note, forTagline, again) {
-    box.innerHTML = suggestions
+  function showChips(suggestions, note) {
+    chips.innerHTML = suggestions
       .map(() => '<button type="button" class="ai-chip"><b></b><small></small></button>')
       .join('') + (note ? `<p class="ai-note">${note}</p>` : '') +
-      `<button type="button" class="ai-again">↻ ${forTagline ? 'Make another tagline' : 'Make another trip name'}</button>`;
-    box.querySelector('.ai-again').addEventListener('click', again);
-    box.querySelectorAll('.ai-chip').forEach((chip, i) => {
+      '<button type="button" class="ai-again">↻ Make another trip name</button>';
+    chips.querySelector('.ai-again').addEventListener('click', suggest);
+    chips.querySelectorAll('.ai-chip').forEach((chip, i) => {
       const s = suggestions[i];
-      chip.querySelector('b').textContent = forTagline ? s.tagline : s.name;
-      chip.querySelector('small').textContent = forTagline ? '' : s.tagline;
+      chip.querySelector('b').textContent = s.name;
+      chip.querySelector('small').textContent = s.tagline;
       chip.addEventListener('click', () => {
-        if (forTagline) tagline.value = s.tagline;
-        else {
-          title.value = s.name;
-          if (!tagline.value.trim()) tagline.value = s.tagline;
-        }
-        box.hidden = true;
+        title.value = s.name;
+        if (!tagline.value.trim() || tagline.value === aiTag) {
+          tagline.value = aiTag = s.tagline;
+          TS.toast('✨ Tagline added for you. You can edit it.');
+        } else TS.toast('Kept your own tagline.');
+        chips.hidden = true;
       });
     });
-    box.hidden = false;
+    chips.hidden = false;
   }
 
-  async function suggest(btn, box, forTagline) {
+  async function suggest() {
     const place = destination.value.trim();
     if (!place) {
       destination.focus();
@@ -115,11 +111,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const list = forTagline ? seen.taglines : seen.names;
-    const again = () => suggest(btn, box, forTagline);
-    btn.disabled = true;
-    btn.textContent = '✨ Thinking…';
-    box.querySelector('.ai-again')?.setAttribute('disabled', '');
+    button.disabled = true;
+    button.textContent = '✨ Thinking…';
+    chips.querySelector('.ai-again')?.setAttribute('disabled', '');
     try {
       const { data, error } = await client.functions.invoke('suggest-trip-name', {
         body: {
@@ -127,26 +121,24 @@ document.addEventListener('DOMContentLoaded', () => {
           country: country.value.trim(),
           days: tripDays(),
           travelers: Number($('#trip-travelers').value) || 1,
-          title: forTagline ? title.value.trim() : '',
-          tagline: forTagline ? '' : tagline.value.trim(),
-          avoid: list.slice(-30)
+          tagline: tagline.value === aiTag ? '' : tagline.value.trim(),
+          avoid: seen.slice(-30)
         }
       });
       if (error || !data?.suggestions?.length) throw error || new Error('No suggestions');
-      list.push(...data.suggestions.map((s) => (forTagline ? s.tagline : s.name)));
-      showChips(box, data.suggestions, '', forTagline, again);
+      seen.push(...data.suggestions.map((s) => s.name));
+      showChips(data.suggestions, '');
     } catch (error) {
       console.error('AI suggestion failed:', (await error?.context?.json?.().catch(() => null))?.error || error);
-      const round = Math.floor(list.length / 3);
-      list.push('', '', '');
-      showChips(box, basicNames(place, tripDays(), round), 'AI is unavailable right now, so here are some basic ideas.', forTagline, again);
+      const round = Math.floor(seen.length / 3);
+      seen.push('', '', '');
+      showChips(basicNames(place, tripDays(), round), 'AI is unavailable right now, so here are some basic ideas.');
     } finally {
-      btn.disabled = false;
-      btn.textContent = '✨ Suggest';
+      button.disabled = false;
+      button.textContent = '✨ Suggest';
     }
   }
 
-  button.addEventListener('click', () => suggest(button, chips, false));
-  tagButton.addEventListener('click', () => suggest(tagButton, tagChips, true));
-  $('#trip-form').addEventListener('submit', () => (chips.hidden = tagChips.hidden = true));
+  button.addEventListener('click', suggest);
+  $('#trip-form').addEventListener('submit', () => (chips.hidden = true));
 });

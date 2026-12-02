@@ -259,7 +259,7 @@
       $('#near-route-result').textContent = `${p.km.toFixed(1)} km in a straight line. The routing service didn't answer, so try again in a minute.`;
       return;
     }
-    L.polyline(r.line, { color: '#FF6B5B', weight: 5, opacity: 0.85 }).addTo(routeLayer);
+    L.polyline(r.line, { color: '#FF6B5B', weight: 5, opacity: 0.9, dashArray: '2 12', lineCap: 'round' }).addTo(routeLayer);
     map.fitBounds(r.line, { padding: [30, 30] });
     const how = { foot: 'walk', bike: 'bike ride', car: 'drive' }[profile];
     $('#near-route-result').innerHTML = `About <b>${r.km.toFixed(1)} km</b>, <b>${minutes(r.minutes)}</b> ${how}. OpenStreetMap estimate, no live traffic.`;

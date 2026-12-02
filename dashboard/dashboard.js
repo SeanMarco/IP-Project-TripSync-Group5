@@ -121,7 +121,7 @@
     const dates = TS.tripDates(t);
     const dayNo = dates.indexOf(TS.today()) + 1;
     $('#featured-trip').innerHTML = `
-      <article class="featured-trip ft-banner">
+      <article class="featured-trip ft-banner" data-stamp="${ongoing ? `DAY ${dayNo} OF ${dates.length}` : ''}">
         <div class="ft-body">
           <p class="ft-tag"><span>${ongoing ? 'HAPPENING NOW' : 'NEXT ADVENTURE'}</span>${ongoing ? `Day ${dayNo} of ${dates.length}` : esc(countdown)}</p>
           <h3>${esc(t.title)}</h3>

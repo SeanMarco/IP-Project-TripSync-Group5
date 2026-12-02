@@ -9,11 +9,12 @@
   <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="../dashboard.css?v=n2d" />
-  <link rel="stylesheet" href="../trips/trips.css?v=n2d" />
-  <link rel="stylesheet" href="saved.css?v=n2d" />
-  <link rel="stylesheet" href="../../assets/theme.css?v=n2d" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Caveat:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../dashboard.css?v=n2h" />
+  <link rel="stylesheet" href="../trips/trips.css?v=n2h" />
+  <link rel="stylesheet" href="saved.css?v=n2h" />
+  <link rel="stylesheet" href="../../assets/theme.css?v=n2h" />
+  <link rel="stylesheet" href="../../assets/journal.css?v=j1" />
 </head>
 <body>
   <div class="app-shell top-layout">
@@ -86,10 +87,10 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../../supabase/supabase-config.js?v=n2d"></script>
-  <script src="../common.js?v=n2d"></script>
-  <script src="../travel-api.js?v=n2d"></script>
-  <script src="../add-to-trip.js?v=n2d"></script>
-  <script src="saved.js?v=n2d"></script>
+  <script src="../../supabase/supabase-config.js?v=n2h"></script>
+  <script src="../common.js?v=n2h"></script>
+  <script src="../travel-api.js?v=n2h"></script>
+  <script src="../add-to-trip.js?v=n2h"></script>
+  <script src="saved.js?v=n2h"></script>
 </body>
 </html>

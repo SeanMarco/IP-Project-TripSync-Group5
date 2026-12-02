@@ -118,8 +118,9 @@ const TS = (() => {
     if (!badge) return;
     const active = trips.filter((t) => status(t) !== 'completed').length;
     badge.textContent = active;
-    badge.hidden = !active;
+        badge.hidden = !active;
     renderSideTrips(trips);
+    sessionStorage.setItem('ts-side-trips', JSON.stringify({ u: userId, t: trips.map(({ id, title, start_date, end_date }) => ({ id, title, start_date, end_date })) }));
   }
 
   function renderSideTrips(trips) {
@@ -236,6 +237,13 @@ const TS = (() => {
   });
   window.addEventListener('pageshow', (event) => event.persisted && location.reload());
 
+    try {
+    const cached = JSON.parse(sessionStorage.getItem('ts-side-trips'));
+    if (cached) {
+      userId = cached.u;
+      setTripCount(cached.t);
+    }
+  } catch {}
   return {
     $, client, preview, esc, safeUrl, bgStyle, pad2, plural, toStr, today, parseDate, addDays, dayDiff, tripDays, tripDates,
     nice, shortDate, fmtTime, overlapWith, timeRange, dateTime, status, rememberTrip, STATUS, cents, sumCents, peso, toast, requireUser, loadTrips, setTripCount, pickTrip,

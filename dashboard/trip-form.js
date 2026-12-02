@@ -82,7 +82,6 @@ const TripForm = (() => {
     if (trip || preset || !hasDraft) {
       $('#trip-form').reset();
       $('#ai-chips').hidden = true;
-      $('#ai-tagline-chips').hidden = true;
       $('#trip-form-error').hidden = true;
       $('#trip-country').dataset.auto = '';
       setHint('Type a destination and the country fills in by itself.');

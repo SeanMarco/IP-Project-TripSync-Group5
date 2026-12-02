@@ -14,7 +14,11 @@
 
   async function init() {
     user = await TS.requireUser();
-    if (!user) return render();
+        if (!user) return render();
+    if (location.hash === '#new') {
+      history.replaceState(null, '', location.pathname + location.search);
+      TripForm.open();
+    }
     const rows = await TS.loadTrips(true);
     if (!rows) return;
     trips = rows.filter((t) => !t.deleted_at);
@@ -136,6 +140,5 @@
 
         render();
     init();
-    if (location.hash === '#new') TripForm.open();
   });
 })();

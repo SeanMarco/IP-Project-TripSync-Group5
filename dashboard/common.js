@@ -130,14 +130,21 @@ const TS = (() => {
     if (!box) {
       box = document.createElement('div');
       box.id = 'side-trips';
-      box.className = 'side-trips';
+            box.className = 'side-trips';
       nav.after(box);
+      box.addEventListener('click', (e) => {
+        if (e.target.closest('.side-plan') && typeof TripForm !== 'undefined') {
+          e.preventDefault();
+          TripForm.open();
+        }
+      });
     }
     const list = trips.filter((t) => status(t) !== 'completed').sort((a, b) => a.start_date.localeCompare(b.start_date)).slice(0, 5);
     const current = new URLSearchParams(location.search).get("trip") || localStorage.getItem(tripKey());
     box.innerHTML = '<p>Your trips</p>' + (list.length
       ? list.map((t) => `<a href="${link.getAttribute('href').split('?')[0]}?trip=${encodeURIComponent(t.id)}" class="${t.id === current ? 'current' : ''}">${status(t) === 'ongoing' ? '<i aria-label="Ongoing"></i>' : ''}${esc(t.title)}<small>${shortDate(t.start_date)} – ${shortDate(t.end_date)}</small></a>`).join('')
-      : '<small>No upcoming trips</small>');
+            : '<small>No upcoming trips</small>') +
+      `<a class="side-plan" href="${$('[data-nav="trips"]').getAttribute('href').split('?')[0]}#new">+ Plan a trip</a>`;
   }
 
   const tripKey = () => `ts-trip:${userId}`;

@@ -66,3 +66,33 @@ body :is(.dest-card,.trip-card,.saved-card,.near-card){min-width:0}
 @media (max-width:1100px){[data-theme="dark"] body .search-inner .search-bar{grid-column:1;grid-row:auto}}
 
 .toast{z-index:90}
+
+
+@media (min-width:1024px){
+body .top-nav,[data-theme="dark"] body .top-nav{background:#0F1E36;border-right:0;position:sticky}
+[data-theme="dark"] body .top-nav{background:#0A1424}
+body .top-nav::after{content:"";position:absolute;inset:8px;border:1.5px dashed rgba(255,255,255,.12);border-radius:10px;pointer-events:none}
+body .top-nav .brand-word{color:#fff}
+body .top-nav .brand-light{color:#FF8A7D}
+body .top-link,[data-theme="dark"] body .top-link{color:#B9C7DA;border-radius:12px;font-weight:600}
+body .top-link:hover,[data-theme="dark"] body .top-link:hover{background:#1B2E4A;color:#fff}
+body .top-link.active,[data-theme="dark"] body .top-link.active{background:#FF6B5B;color:#0F1E36;font-weight:800;box-shadow:0 6px 14px rgba(255,107,91,.25)}
+body .top-link .nav-count{background:#FF6B5B;color:#0F1E36}
+body .top-link.active .nav-count{background:#0F1E36;color:#fff}
+body .side-trips p{font:700 22px 'Caveat',cursive;letter-spacing:0;text-transform:none;color:#FF8A7D;margin:0 10px 4px}
+body .side-trips>small{color:#8FA3BF}
+body .side-trips a{background:#1B2E4A;color:#fff;border:0;border-radius:10px;margin-bottom:6px;padding:9px 12px}
+body .side-trips a small{color:#8FA3BF}
+body .side-trips a:hover{background:#243A5A}
+body .side-trips a.current{position:relative;background:var(--j-note,#FFF8D9);color:#0F1E36;transform:rotate(-1.5deg);box-shadow:0 4px 10px rgba(0,0,0,.25)}
+body .side-trips a.current small{color:#6B5A2E}
+body .side-trips a.current::before{content:"";position:absolute;top:-7px;left:50%;width:44px;height:14px;margin-left:-22px;background:rgba(255,214,120,.8);transform:rotate(3deg)}
+body .side-trips a.side-plan{display:block;margin-top:10px;text-align:center;background:#FF6B5B;color:#0F1E36;font-weight:800;border-radius:999px;padding:11px}
+body .side-trips a.side-plan:hover{background:#FF8A7D}
+body .top-nav .top-actions{border-top:1.5px dashed rgba(255,255,255,.15)}
+body .top-nav .top-greeting small{color:#8FA3BF}
+body .top-nav .top-greeting strong{color:#fff}
+body .top-nav .avatar,[data-theme="dark"] body .top-nav .avatar{background:#FF6B5B;color:#0F1E36}
+body .top-nav .icon-button,[data-theme="dark"] body .top-nav .icon-button{background:#1B2E4A;border-color:#1B2E4A;color:#fff}
+body .top-nav .icon-button:hover{background:#243A5A}
+}

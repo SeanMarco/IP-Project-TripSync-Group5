@@ -134,7 +134,8 @@
 
     $('#new-trip-btn').addEventListener('click', () => TripForm.open());
 
-    render();
+        render();
     init();
+    if (location.hash === '#new') TripForm.open();
   });
 })();

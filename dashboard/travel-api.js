@@ -295,31 +295,122 @@ const TravelAPI = (() => {
     });
   }
 
+  const LOOK = {
+    light: { land: '#F3F1ED', urban: '#ECEAE5', park: '#C5E8C5', water: '#AADAFF', building: '#E6E3DF', road: '#FFFFFF', casing: '#DCD9D4', highway: '#FDE293', highwayCase: '#F0C35A', rail: '#CFCCC7', text: '#5F6368', halo: '#FFFFFF', waterText: '#4A7CC2', border: '#A9A6A1' },
+    dark: { land: '#242F3E', urban: '#283444', park: '#263C3F', water: '#17263C', building: '#2B3646', road: '#38414E', casing: '#212A37', highway: '#746855', highwayCase: '#1F2835', rail: '#3A4452', text: '#9CA5B3', halo: '#17263C', waterText: '#515C6D', border: '#4B5666' }
+  };
+
+  function googleLook(gl, dark) {
+    const c = dark ? LOOK.dark : LOOK.light;
+    const set = (id, prop, value) => {
+      try {
+        gl.setPaintProperty(id, prop, value);
+      } catch {}
+    };
+    gl.getStyle().layers.forEach((layer) => {
+      const id = layer.id;
+      const name = `${id} ${layer['source-layer'] || ''}`.toLowerCase();
+      const big = /motorway|trunk/.test(name);
+      const water = /water|ocean|sea|lake|river|marine|bay/.test(name);
+      if (layer.type === 'background') set(id, 'background-color', c.land);
+      else if (layer.type === 'fill') {
+        const park = /park|grass|wood|forest|garden|golf|pitch|cemetery|meadow|scrub|wetland/.test(name);
+        const building = /building/.test(name);
+        if (gl.getPaintProperty(id, 'fill-pattern')) set(id, 'fill-pattern', undefined);
+        set(id, 'fill-color', water ? c.water : park ? c.park : building ? c.building : c.urban);
+        set(id, 'fill-outline-color', building ? c.casing : water ? c.water : park ? c.park : c.urban);
+        set(id, 'fill-opacity', 1);
+      } else if (layer.type === 'fill-extrusion') set(id, 'fill-extrusion-color', c.building);
+      else if (layer.type === 'line') {
+        if (/waterway/.test(name) || (water && !/transportation|road/.test(name))) set(id, 'line-color', c.water);
+        else if (/boundary|admin/.test(name)) set(id, 'line-color', c.border);
+        else if (/rail|transit/.test(name)) set(id, 'line-color', c.rail);
+        else if (/transportation|road|street|highway|bridge|tunnel|path|aeroway/.test(name)) {
+          const casing = /casing|case|outline/.test(name);
+          const path = /path|footway|track|pedestrian|cycle|steps/.test(name);
+          set(id, 'line-color', casing ? (big ? c.highwayCase : c.casing) : path ? c.casing : big ? c.highway : c.road);
+        }
+      } else if (layer.type === 'symbol') {
+        set(id, 'text-color', water ? c.waterText : c.text);
+        set(id, 'text-halo-color', c.halo);
+        set(id, 'text-halo-width', 1.5);
+      } else if (layer.type === 'hillshade') set(id, 'hillshade-exaggeration', 0);
+    });
+  }
+
   const mapKey = typeof GEOAPIFY_MAP_KEY !== 'undefined' ? GEOAPIFY_MAP_KEY : '';
   const isDark = () => document.documentElement.dataset.theme === 'dark';
-  const mapStyle = (dark) => mapKey
-    ? `https://maps.geoapify.com/v1/styles/${dark ? 'dark-matter' : 'osm-bright-smooth'}/style.json?apiKey=${mapKey}`
-    : `https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'bright'}`;
+  const mapStyle = () => mapKey
+    ? `https://maps.geoapify.com/v1/styles/osm-bright-smooth/style.json?apiKey=${mapKey}`
+    : 'https://tiles.openfreemap.org/styles/bright';
   const mapCredit = mapKey
     ? 'Powered by <a href="https://www.geoapify.com" target="_blank">Geoapify</a> &copy; OpenStreetMap'
     : '&copy; <a href="https://openfreemap.org" target="_blank">OpenFreeMap</a> &copy; OpenStreetMap';
 
+  const mapDark = () => {
+    const saved = localStorage.getItem('ts-map-theme');
+    return saved ? saved === 'dark' : isDark();
+  };
+
+  function mapThemeButton(map, apply) {
+    const Toggle = L.Control.extend({
+      options: { position: 'topright' },
+      onAdd() {
+        const button = L.DomUtil.create('button', 'map-expand map-theme');
+        button.type = 'button';
+        L.DomEvent.disableClickPropagation(button);
+        const label = () => {
+          const dark = mapDark();
+          button.textContent = dark ? '☀' : '☾';
+          button.title = dark ? 'Light map' : 'Dark map';
+          button.setAttribute('aria-label', button.title);
+        };
+        button.addEventListener('click', () => {
+          localStorage.setItem('ts-map-theme', mapDark() ? 'light' : 'dark');
+          window.dispatchEvent(new Event('ts-map-theme'));
+        });
+        const update = () => {
+          apply();
+          label();
+        };
+        window.addEventListener('ts-map-theme', update);
+        new MutationObserver(() => {
+          localStorage.removeItem('ts-map-theme');
+          update();
+        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        update();
+        return button;
+      }
+    });
+    map.addControl(new Toggle());
+  }
+
   function addBaseMap(map) {
+    const box = map.getContainer();
+    const paint = () => {
+      box.classList.toggle('map-dark', mapDark());
+      box.classList.toggle('map-light', !mapDark());
+    };
     if (window.maplibregl && L.maplibreGL) {
       let layer = null;
       try {
-        let dark = isDark();
-        layer = L.maplibreGL({ style: mapStyle(dark), attribution: mapCredit });
+        layer = L.maplibreGL({ style: mapStyle(), attribution: mapCredit });
         layer.addTo(map);
         const gl = layer.getMaplibreMap();
-        if (gl.isStyleLoaded()) englishLabels(gl);
-        else gl.once('load', () => englishLabels(gl));
-        new MutationObserver(() => {
-          if (isDark() === dark) return;
-          dark = isDark();
-          gl.setStyle(mapStyle(dark));
-          gl.once('style.load', () => englishLabels(gl));
-        }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+        const restyle = () => {
+          englishLabels(gl);
+          googleLook(gl, mapDark());
+        };
+        if (gl.isStyleLoaded()) restyle();
+        else gl.once('load', restyle);
+        mapThemeButton(map, () => {
+          paint();
+          if (gl.isStyleLoaded()) googleLook(gl, mapDark());
+        });
+        new ResizeObserver(() => {
+          gl.resize();
+          layer._update?.();
+        }).observe(box);
         return layer;
       } catch (error) {
         console.error('English map unavailable, using standard map:', error);
@@ -329,8 +420,9 @@ const TravelAPI = (() => {
     const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
     let failed = 0;
     tiles.on('tileerror', () => {
-      if (++failed === 6) map.getContainer().classList.add('tiles-failed');
+      if (++failed === 6) box.classList.add('tiles-failed');
     });
+    mapThemeButton(map, paint);
     return tiles;
   }
 

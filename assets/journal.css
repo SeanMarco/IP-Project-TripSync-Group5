@@ -67,7 +67,6 @@ body :is(.dest-card,.trip-card,.saved-card,.near-card){min-width:0}
 
 .toast{z-index:90}
 
-
 @media (min-width:1024px){
 body .top-nav,[data-theme="dark"] body .top-nav{background:#0F1E36;border-right:0;position:sticky}
 [data-theme="dark"] body .top-nav{background:#0A1424}
@@ -84,8 +83,8 @@ body .side-trips>small{color:#8FA3BF}
 body .side-trips a{background:#1B2E4A;color:#fff;border:0;border-radius:10px;margin-bottom:6px;padding:9px 12px}
 body .side-trips a small{color:#8FA3BF}
 body .side-trips a:hover{background:#243A5A}
-body .side-trips a.current{position:relative;background:var(--j-note,#FFF8D9);color:#0F1E36;transform:rotate(-1.5deg);box-shadow:0 4px 10px rgba(0,0,0,.25)}
-body .side-trips a.current small{color:#6B5A2E}
+body .side-trips a.current{position:relative;background:#FBEFC6;color:#0F1E36;transform:rotate(-1.5deg);box-shadow:0 4px 10px rgba(0,0,0,.25)}
+body .side-trips a.current small{color:#5C4A1E;font-weight:600}
 body .side-trips a.current::before{content:"";position:absolute;top:-7px;left:50%;width:44px;height:14px;margin-left:-22px;background:rgba(255,214,120,.8);transform:rotate(3deg)}
 body .side-trips a.side-plan{display:block;margin-top:10px;text-align:center;background:#FF6B5B;color:#0F1E36;font-weight:800;border-radius:999px;padding:11px}
 body .side-trips a.side-plan:hover{background:#FF8A7D}
@@ -96,3 +95,13 @@ body .top-nav .avatar,[data-theme="dark"] body .top-nav .avatar{background:#FF6B
 body .top-nav .icon-button,[data-theme="dark"] body .top-nav .icon-button{background:#1B2E4A;border-color:#1B2E4A;color:#fff}
 body .top-nav .icon-button:hover{background:#243A5A}
 }
+body.map-open :has(.map-box.is-expanded),body.map-open .map-box.is-expanded{transform:none!important}
+[data-theme="dark"] body .leaflet-gl-layer{filter:none}
+body .map-dark.leaflet-container{background:#242F3E}
+body .map-light.leaflet-container{background:#F3F1ED}
+[data-theme] body .map-dark img.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
+[data-theme] body .map-light img.leaflet-tile{filter:none}
+.leaflet-top.leaflet-right{display:flex;align-items:flex-start}
+.leaflet-top.leaflet-right .map-expand:not(.map-theme){order:2}
+body .map-dark .map-expand{background:#1B2E4A;color:#fff;border-color:#2B3E5C}
+body .map-light .map-expand{background:#fff;color:#33435b;border-color:#C9D3E0}

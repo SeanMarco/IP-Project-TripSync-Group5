@@ -76,3 +76,7 @@
 .near-route{display:grid;gap:10px;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .near-route[hidden]{display:none}
 .near-route-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.radius-custom{display:inline-flex;align-items:center;gap:4px;padding:0 8px;border:1.5px solid var(--line,#D8DEE8);border-radius:999px;background:#fff;font-size:12px;font-weight:700}
+.radius-custom input{width:52px;height:30px;border:0;outline:0;background:transparent;font:inherit;color:inherit}
+.radius-custom:focus-within{border-color:var(--blue,#2F80ED)}
+[data-theme="dark"] .radius-custom{background:var(--surface)}

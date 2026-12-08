@@ -365,11 +365,22 @@
       renderStay();
       loadPlaces();
     });
+    $('#radius-km').addEventListener('change', (event) => {
+      const km = Math.min(50, Math.max(1, Math.round(Number(event.target.value) || 0)));
+      if (!km || !origin) return;
+      event.target.value = km;
+      radius = km * 1000;
+      document.querySelectorAll('#radius-chips button').forEach((b) => b.classList.remove('active'));
+      if (group === 'search') group = 'landmark';
+      setGroupChips();
+      loadPlaces();
+    });
     $('#radius-chips').addEventListener('click', (event) => {
       const button = event.target.closest('[data-radius]');
       if (!button || !origin) return;
       radius = Number(button.dataset.radius);
       document.querySelectorAll('#radius-chips button').forEach((b) => b.classList.toggle('active', b === button));
+      $('#radius-km').value = '';
       if (group === 'search') group = 'landmark';
       setGroupChips();
       loadPlaces();

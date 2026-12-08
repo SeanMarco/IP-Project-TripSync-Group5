@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
   const body = await req.json().catch(() => ({}));
   const lat = Number(body.lat);
   const lng = Number(body.lng);
-  const radius = Math.min(Math.max(Number(body.radius) || 5000, 500), 20000);
+  const radius = Math.min(Math.max(Number(body.radius) || 5000, 500), 50000);
   const group = String(body.group ?? "");
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return reply({ error: "Bad location." }, 400);
   if (!OTM_KINDS[group]) return reply({ error: "Unknown category." }, 400);

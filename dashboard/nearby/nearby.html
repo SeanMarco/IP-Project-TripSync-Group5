@@ -6,9 +6,6 @@
   <meta name="theme-color" content="#2F80ED" />
   <title>TripSync — Where to go</title>
   <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml" />
-  <link rel="manifest" href="../../manifest.webmanifest" />
-  <link rel="apple-touch-icon" href="../../assets/icons/apple-touch-icon.png" />
-  <script src="../../pwa.js" defer></script>
   <script>document.documentElement.dataset.theme = localStorage.getItem("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -131,6 +128,7 @@
           <button type="button" data-radius="5000" class="active">5 km</button>
           <button type="button" data-radius="10000">10 km</button>
           <button type="button" data-radius="20000">20 km</button>
+          <label class="radius-custom"><input type="number" id="radius-km" min="1" max="50" step="1" placeholder="km" aria-label="Custom distance in km" /><span>km</span></label>
         </div>
       </div>
       <section class="near-grid" id="near-grid"></section>

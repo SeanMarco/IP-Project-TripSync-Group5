@@ -71,7 +71,10 @@
 .near-kind{position:absolute;right:10px;top:10px;padding:3px 8px;border-radius:12px;background:rgba(13,22,32,.6);color:#fff;font-size:10px;font-weight:700}
 #near-sort{height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600}
 
-.near-more{grid-column:1/-1;justify-self:center;min-width:220px}
+.near-pagination{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 0}
+.near-pagination span{min-width:90px;color:var(--muted);font-size:12px;font-weight:700;text-align:center}
+.near-pagination button{min-width:96px}
+.near-pagination button:disabled{opacity:.5;cursor:not-allowed}
 @media(min-width:900px){.category-chips{flex-wrap:wrap;overflow:visible}}
 .near-route{display:grid;gap:10px;margin-top:12px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .near-route[hidden]{display:none}

@@ -13,13 +13,13 @@
   let map = null;
   let layer = null;
   let loadToken = 0;
-  let limit = 60;
+  let currentPage = 0;
   let prefetched = '';
   let typing = null;
   let routeLayer = null;
   let routeTo = null;
 
-  const PAGE = 60;
+  const PAGE_SIZE = 9;
   const PREFETCH = ['restaurant', 'attraction', 'cafe', 'park', 'hotel', 'museum', 'beach', 'shopping'];
   const GROUP_LABEL = {
     landmark: 'Landmark', attraction: 'Attraction', museum: 'Museum', restaurant: 'Restaurant', cafe: 'Café', bar: 'Bar', hotel: 'Hotel',
@@ -118,7 +118,7 @@
     let pending = 2;
     let baseFailed = false;
     places = [];
-    limit = PAGE;
+    currentPage = 0;
     $('#near-count').textContent = 'Finding places…';
     $('#near-grid').innerHTML = '<div class="empty-note">Looking around…</div>';
 
@@ -178,14 +178,23 @@
     const score = (p) => (p.rate || 0) + (p.photo ? 2 : 0) + (/wikipedia|wikidata/.test(p.url || '') ? 3 : 0);
     const shown = places.filter((p) => !q || [p.name, p.description, p.address].join(' ').toLowerCase().includes(q))
       .sort((a, b) => (popular ? score(b) - score(a) : 0) || a.km - b.km);
+    const pageCount = Math.ceil(shown.length / PAGE_SIZE);
+    currentPage = Math.min(currentPage, Math.max(0, pageCount - 1));
+    const start = currentPage * PAGE_SIZE;
+    const visible = shown.slice(start, start + PAGE_SIZE);
     $('#near-count').textContent = group === 'search'
       ? `${TS.plural(shown.length, 'search result')}`
       : `${TS.plural(shown.length, 'place')} within ${radius / 1000} km${q ? ` matching "${$('#near-query').value.trim()}"` : ''}${loading ? ' · finding more…' : ''}`;
-    const more = shown.length - limit;
     $('#near-grid').innerHTML = shown.length
-      ? shown.slice(0, limit).map(card).join('') + (more > 0 ? `<button class="ghost-button near-more" type="button" data-more>Show ${Math.min(more, PAGE)} more (${more} left)</button>` : '')
+      ? visible.map((p, i) => card(p, start + i)).join('') + (pageCount > 1
+        ? `<nav class="near-pagination" aria-label="Place result pages">
+            <button class="ghost-button" type="button" data-page="-1" ${currentPage === 0 ? 'disabled' : ''}>Previous</button>
+            <span aria-live="polite">Page ${currentPage + 1} of ${pageCount}</span>
+            <button class="ghost-button" type="button" data-page="1" ${currentPage === pageCount - 1 ? 'disabled' : ''}>Next</button>
+          </nav>`
+        : '')
       : `<div class="empty-note"><strong>${places.length ? 'Nothing matches that filter' : `No ${GROUP_LABEL[group].toLowerCase()} places found within ${radius / 1000} km`}</strong>${places.length ? 'Press Enter to search the whole city instead.' : 'Try a bigger distance or another category.'}</div>`;
-    drawMap(shown.slice(0, limit));
+    drawMap(visible, start);
   }
 
   async function searchCity(event) {
@@ -201,10 +210,11 @@
     setGroupChips();
     places = results.map((r, i) => ({ id: `search-${i}`, name: r.name.split(',')[0], address: r.name.split(',').slice(1, 4).join(',').trim(), lat: r.lat, lng: r.lng, group: 'search', description: '', url: `https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}`, km: distanceKm(origin || r, r) }));
     $('#near-query').value = '';
+    currentPage = 0;
     renderPlaces();
   }
 
-  function drawMap(list = places) {
+  function drawMap(list = places, offset = 0) {
     if (typeof L === 'undefined' || !origin) return ($('#near-map').hidden = true);
     $('#near-map').hidden = false;
     if (!map) {
@@ -218,7 +228,7 @@
     L.circleMarker([origin.lat, origin.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#FF6B5B', fillOpacity: 1 })
       .bindPopup(`<b>${esc(origin.label)}</b>`).addTo(layer);
     list.forEach((p, i) => {
-      L.marker([p.lat, p.lng], { title: p.name, alt: p.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${i + 1}</span>`, iconSize: [26, 26] }) })
+      L.marker([p.lat, p.lng], { title: p.name, alt: p.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${offset + i + 1}</span>`, iconSize: [26, 26] }) })
         .bindPopup(`<b>${esc(p.name)}</b><br>${howFar(p.km)}`).addTo(layer);
     });
     if (routeTo) return setTimeout(() => map.invalidateSize(), 0);
@@ -394,12 +404,12 @@
     $('#near-query').addEventListener('input', () => {
       clearTimeout(typing);
       typing = setTimeout(() => {
-        limit = PAGE;
+        currentPage = 0;
         if (places.length) renderPlaces();
       }, 200);
     });
     $('#near-sort').addEventListener('change', () => {
-      limit = PAGE;
+      currentPage = 0;
       if (places.length) renderPlaces();
     });
     $('#near-search').addEventListener('submit', searchCity);
@@ -416,9 +426,12 @@
       const save = event.target.closest('[data-save]');
       const go = event.target.closest('[data-route]');
       if (go) return showRoute(places.find((p) => String(p.id) === go.dataset.route));
-      if (event.target.closest('[data-more]')) {
-        limit += PAGE;
-        return renderPlaces();
+      const page = event.target.closest('[data-page]');
+      if (page) {
+        currentPage += Number(page.dataset.page);
+        renderPlaces();
+        $('#near-grid').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
       }
       const find = (id) => places.find((p) => String(p.id) === id);
       if (add) {

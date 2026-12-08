@@ -184,6 +184,18 @@ const TS = (() => {
       || null;
   }
 
+  function mapPinIcon(label) {
+    return L.divIcon({
+      className: 'map-pin-icon',
+      html: `<svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+        <circle cx="13" cy="13" r="11" fill="#2F80ED" stroke="#fff" stroke-width="2"/>
+        <text x="13" y="17" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="11" font-weight="800">${esc(label)}</text>
+      </svg>`,
+      iconSize: [26, 26],
+      iconAnchor: [13, 13]
+    });
+  }
+
   function expandableMap(map, box) {
     const Expand = L.Control.extend({
       options: { position: 'topright' },
@@ -280,6 +292,6 @@ const TS = (() => {
   return {
     $, client, now, preview, esc, safeUrl, bgStyle, pad2, plural, toStr, today, parseDate, addDays, dayDiff, tripDays, tripDates,
     nice, shortDate, fmtTime, overlapWith, timeRange, dateTime, status, rememberTrip, STATUS, cents, sumCents, peso, toast, requireUser, loadTrips, setTripCount, pickTrip,
-    expandableMap, bindModal, openModal, closeModal
+    mapPinIcon, expandableMap, bindModal, openModal, closeModal
   };
 })();

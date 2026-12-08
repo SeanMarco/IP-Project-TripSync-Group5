@@ -228,7 +228,7 @@
     L.circleMarker([origin.lat, origin.lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#FF6B5B', fillOpacity: 1 })
       .bindPopup(`<b>${esc(origin.label)}</b>`).addTo(layer);
     list.forEach((p, i) => {
-      L.marker([p.lat, p.lng], { title: p.name, alt: p.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${offset + i + 1}</span>`, iconSize: [26, 26] }) })
+      L.marker([p.lat, p.lng], { title: p.name, alt: p.name, icon: TS.mapPinIcon(offset + i + 1) })
         .bindPopup(`<b>${esc(p.name)}</b><br>${howFar(p.km)}`).addTo(layer);
     });
     if (routeTo) return setTimeout(() => map.invalidateSize(), 0);
@@ -261,7 +261,7 @@
     const r = await TravelAPI.route(profile, from, p);
     if (routeTo !== mine || !routeLayer) return;
     routeLayer.clearLayers();
-    L.marker([p.lat, p.lng], { title: p.name, icon: L.divIcon({ className: 'near-pin', html: '<span>★</span>', iconSize: [26, 26] }) }).bindPopup(`<b>${esc(p.name)}</b>`).addTo(routeLayer);
+    L.marker([p.lat, p.lng], { title: p.name, icon: TS.mapPinIcon('★') }).bindPopup(`<b>${esc(p.name)}</b>`).addTo(routeLayer);
     if (!r) {
       L.polyline([[from.lat, from.lng], [p.lat, p.lng]], { color: '#2F80ED', weight: 3, dashArray: '6 8' }).addTo(routeLayer);
       map.fitBounds([[from.lat, from.lng], [p.lat, p.lng]], { padding: [40, 40] });

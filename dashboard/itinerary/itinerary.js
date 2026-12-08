@@ -169,7 +169,7 @@
       sideLayer.clearLayers();
       pts.forEach((st) => {
         const n = stops.indexOf(st) + 1;
-        L.marker([point(st).lat, point(st).lng], { title: st.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${n}</span>`, iconSize: [26, 26] }) }).addTo(sideLayer);
+        L.marker([point(st).lat, point(st).lng], { title: st.name, icon: TS.mapPinIcon(n) }).addTo(sideLayer);
       });
       if (pts.length > 1) L.polyline(pts.map((st) => [point(st).lat, point(st).lng]), { color: '#FF6B5B', weight: 5, lineCap: 'round', lineJoin: 'round' }).addTo(sideLayer);
       if (pts.length) sideMap.fitBounds(pts.map((st) => [point(st).lat, point(st).lng]), { padding: [30, 30], maxZoom: 15 });
@@ -615,7 +615,7 @@
     const pins = routeStops.filter((st) => st.point);
     pins.forEach((st) => {
       const n = routeStops.indexOf(st) + 1;
-      L.marker([st.point.lat, st.point.lng], { title: st.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${n}</span>`, iconSize: [26, 26] }) })
+      L.marker([st.point.lat, st.point.lng], { title: st.name, icon: TS.mapPinIcon(n) })
         .bindPopup(`<b>${n}. ${esc(st.name)}</b>`).addTo(routeLayer);
     });
     if (pins.length) routeMap.fitBounds(pins.map((st) => [st.point.lat, st.point.lng]), { padding: [40, 40], maxZoom: 15 });

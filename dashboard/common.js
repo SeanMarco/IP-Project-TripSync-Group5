@@ -13,7 +13,11 @@ const TS = (() => {
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
   const toStr = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  const today = () => toStr(new Date());
+  const testNow = new URLSearchParams(location.search).get('now');
+  if (testNow === 'off') sessionStorage.removeItem('ts-now');
+  else if (testNow) sessionStorage.setItem('ts-now', isNaN(new Date(testNow)) ? 0 : new Date(testNow) - Date.now());
+  const now = () => new Date(Date.now() + Number(sessionStorage.getItem('ts-now') || 0));
+  const today = () => toStr(now());
   const parseDate = (s) => {
     const [y, m, d] = String(s).split('-').map(Number);
     return new Date(y, m - 1, d);
@@ -230,7 +234,36 @@ const TS = (() => {
     });
     $('#logout-button')?.addEventListener('click', logout);
     if ($('#footer-year')) $('#footer-year').textContent = new Date().getFullYear();
+    if (sessionStorage.getItem('ts-now') !== null) testClock();
   });
+
+  function testClock() {
+    const bar = document.createElement('div');
+    bar.className = 'test-clock';
+    bar.innerHTML = '<span>🕒 Test time</span><input type="datetime-local" aria-label="Test time" /><button type="button">Real time</button>';
+    document.body.append(bar);
+    const input = bar.querySelector('input');
+    const show = () => {
+      const d = now();
+      input.value = `${toStr(d)}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    };
+    show();
+    const reload = () => {
+      const url = new URL(location.href);
+      url.searchParams.delete('now');
+      location.replace(url);
+    };
+    setInterval(() => document.activeElement !== input && show(), 30000);
+    input.addEventListener('change', () => {
+      if (!input.value) return;
+      sessionStorage.setItem('ts-now', new Date(input.value) - Date.now());
+      reload();
+    });
+    bar.querySelector('button').addEventListener('click', () => {
+      sessionStorage.removeItem('ts-now');
+      reload();
+    });
+  }
 
   client?.auth.onAuthStateChange((event) => {
     if (event === 'SIGNED_OUT' && !preview) location.replace(loginPage);
@@ -245,7 +278,7 @@ const TS = (() => {
     }
   } catch {}
   return {
-    $, client, preview, esc, safeUrl, bgStyle, pad2, plural, toStr, today, parseDate, addDays, dayDiff, tripDays, tripDates,
+    $, client, now, preview, esc, safeUrl, bgStyle, pad2, plural, toStr, today, parseDate, addDays, dayDiff, tripDays, tripDates,
     nice, shortDate, fmtTime, overlapWith, timeRange, dateTime, status, rememberTrip, STATUS, cents, sumCents, peso, toast, requireUser, loadTrips, setTripCount, pickTrip,
     expandableMap, bindModal, openModal, closeModal
   };

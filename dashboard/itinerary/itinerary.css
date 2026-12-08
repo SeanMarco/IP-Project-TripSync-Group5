@@ -174,3 +174,6 @@
 @media(max-width:1180px){.itin-layout{grid-template-columns:1fr}.itin-side{position:static}}
 @media(max-width:700px){.trip-banner{margin-top:16px;padding:16px}.banner-art{display:none}.trip-banner h1{font-size:24px}.trip-banner .trip-summary{max-width:none}.banner-progress{max-width:none;width:100%}.leg{margin-left:20px}.itinerary-toolbar .trip-select{flex:1 1 100%}}
 [data-theme="dark"] .trip-banner{border:1px solid var(--line)}
+.plan-row.is-next{margin:0 -10px;padding:10px;border-radius:10px;background:#e8f3fc}
+.next-chip{background:var(--blue)}
+[data-theme="dark"] .plan-row.is-next{background:#16314a}

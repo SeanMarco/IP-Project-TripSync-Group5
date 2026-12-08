@@ -39,7 +39,7 @@
     state.seeds = (dests.data || []).sort(() => Math.random() - 0.5).slice(0, 6);
     if (!state.destinations.length) state.destinations = state.seeds;
     const today = TS.today();
-    const nowTime = `${TS.pad2(new Date().getHours())}:${TS.pad2(new Date().getMinutes())}`;
+    const nowTime = `${TS.pad2(TS.now().getHours())}:${TS.pad2(TS.now().getMinutes())}`;
     state.upcoming = mine(items)
       .filter((i) => i.item_date > today || (i.item_date === today && (!i.item_time || i.item_time.slice(0, 5) >= nowTime)))
       .sort((a, b) => a.item_date.localeCompare(b.item_date) || (a.item_time || '99').localeCompare(b.item_time || '99'))

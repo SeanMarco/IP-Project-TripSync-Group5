@@ -105,3 +105,12 @@ body .map-light.leaflet-container{background:#F3F1ED}
 .leaflet-top.leaflet-right .map-expand:not(.map-theme){order:2}
 body .map-dark .map-expand{background:#1B2E4A;color:#fff;border-color:#2B3E5C}
 body .map-light .map-expand{background:#fff;color:#33435b;border-color:#C9D3E0}
+.test-clock{position:fixed;left:50%;bottom:16px;z-index:200;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:8px 10px 8px 14px;border-radius:999px;background:#0F1E36;color:#fff;font:700 13px 'Plus Jakarta Sans',sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.test-clock input{height:32px;padding:0 8px;border:0;border-radius:8px;font:600 13px 'Plus Jakarta Sans',sans-serif}
+.test-clock button{height:32px;padding:0 12px;border:0;border-radius:999px;background:#FF6B5B;color:#0F1E36;font:800 12px 'Plus Jakarta Sans',sans-serif;cursor:pointer}
+@media (max-width:700px){.test-clock{bottom:84px}}
+body .plan-row.is-now{background:#FFE7E2;box-shadow:inset 4px 0 0 #FF6B5B}
+body .plan-row.is-next{background:#E6F1FC;box-shadow:inset 4px 0 0 #2F80ED}
+[data-theme="dark"] body .plan-row.is-now{background:#3A1A1D}
+[data-theme="dark"] body .plan-row.is-next{background:#16314A}
+body .now-chip{padding:3px 8px;font-size:10px}

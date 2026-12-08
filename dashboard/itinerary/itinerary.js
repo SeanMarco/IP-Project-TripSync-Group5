@@ -249,19 +249,29 @@
     return stops;
   }
 
+  function dayStatus(date) {
+    if (date !== TS.today()) return {};
+    const nowMin = TS.now().getHours() * 60 + TS.now().getMinutes();
+    const timed = data.items.filter((i) => i.item_date === date && i.item_time).sort((a, b) => minutes(a.item_time) - minutes(b.item_time));
+    const next = timed.find((i) => minutes(i.item_time) > nowMin);
+    const current = timed.filter((i) => minutes(i.item_time) <= nowMin).pop();
+    const end = current && (current.end_time ? minutes(current.end_time) : next ? minutes(next.item_time) : minutes(current.item_time) + 60);
+    return { now: current && nowMin < end ? current.id : null, next: next?.id };
+  }
+
   function activityRow(i, list, compact) {
     const clash = overlapWith(i, list.slice(0, list.indexOf(i)));
-    const today = TS.today();
-    const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
-    const isNow = i.item_date === today && i.item_time && i.end_time && nowMin >= minutes(i.item_time) && nowMin < minutes(i.end_time);
+    const status = dayStatus(i.item_date);
+    const isNow = status.now === i.id;
+    const isNext = status.next === i.id;
     const first = list[0] === i;
     const last = list[list.length - 1] === i;
     return `
-      <div class="plan-row${isNow ? ' is-now' : ''}">
+      <div class="plan-row${isNow ? ' is-now' : isNext ? ' is-next' : ''}">
         <span class="plan-time">${i.item_time ? `<b>${TS.fmtTime(i.item_time)}</b>${i.end_time ? `<small>to ${TS.fmtTime(i.end_time)}</small>` : ''}` : '<b>Anytime</b>'}</span>
         <span class="plan-icon">${ICONS[i.tag] || '•'}</span>
         <div class="plan-text">
-          <strong>${esc(i.title)}${isNow ? ' <em class="now-chip">Now</em>' : ''}</strong>
+          <strong>${esc(i.title)}${isNow ? ' <em class="now-chip">Happening now</em>' : isNext ? ' <em class="now-chip next-chip">Next stop!</em>' : ''}</strong>
           <small>${[i.tag && esc(i.tag), i.item_time && i.end_time && humanMinutes(minutes(i.end_time) - minutes(i.item_time)), clash && `<span class="overlap">⚠ overlaps ${esc(clash.title)}</span>`].filter(Boolean).join(' · ')}</small>
           ${i.place || i.address ? `<a class="plan-place" href="${mapLink(i.latitude != null ? `${i.latitude},${i.longitude}` : [i.place, i.address, trip.destination].filter(Boolean).join(', '))}" target="_blank" rel="noopener">📍 ${esc([i.place, i.address].filter(Boolean).join(' · '))}</a>` : ''}
           ${i.notes ? `<small class="plan-notes">${esc(i.notes)}</small>` : ''}
@@ -723,6 +733,15 @@
       TS.bindModal($(`#${id}`), close);
     });
 
+    let lastStatus = '';
+    setInterval(() => {
+      if (!trip) return;
+      const key = JSON.stringify(dayStatus(TS.today()));
+      if (key === lastStatus) return;
+      lastStatus = key;
+      if (view === 'days') renderDays();
+      else renderTimeline();
+    }, 20000);
     init();
   });
 })();

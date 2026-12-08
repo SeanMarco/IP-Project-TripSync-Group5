@@ -134,7 +134,7 @@
         return drawMap([]);
       }
       if (places.length || !pending) renderPlaces(pending > 0);
-      if (!pending) prefetch(at, r);
+      if (!pending) setTimeout(() => prefetch(at, r), 3000);
     };
 
     (g === 'landmark' ? TravelAPI.nearby(at.lat, at.lng, r) : TravelAPI.placesByCategory(at.lat, at.lng, r, g)).catch(() => null).then((list) => add(list, true));

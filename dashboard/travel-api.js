@@ -160,9 +160,12 @@ const TravelAPI = (() => {
   const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
   const overpass = async (query) => {
-    for (const url of OVERPASS_URLS) {
-      const res = await timedFetch(url, { method: 'POST', body: new URLSearchParams({ data: `[out:json][timeout:15];${query}` }) }, 16000).catch(() => null);
-      if (res?.ok) return (await res.json()).elements || [];
+    for (let round = 0; round < 2; round++) {
+      for (const url of OVERPASS_URLS) {
+        const res = await timedFetch(url, { method: 'POST', body: new URLSearchParams({ data: `[out:json][timeout:25];${query}` }) }, 28000).catch(() => null);
+        if (res?.ok) return (await res.json()).elements || [];
+      }
+      await new Promise((r) => setTimeout(r, 1500));
     }
     throw new Error('Overpass unavailable');
   };

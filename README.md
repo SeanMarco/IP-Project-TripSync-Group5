@@ -50,6 +50,7 @@ Pages, in order: **Overview → Trips → Itinerary → Where to Go → Saved**.
 | API | Used for | Key needed |
 |---|---|---|
 | Google Gemini (through a Supabase Edge Function) | Trip name and tagline suggestions | Yes, stored as a Supabase secret |
+| Groq (through a Supabase Edge Function) | AI destination picks on Overview | Yes, stored as a Supabase secret |
 | Open-Meteo | Finding places on the map, weather forecast | No |
 | Wikipedia | Cover photos, descriptions, nearby places | No |
 | Countries GraphQL | Flag, capital, currency, languages | No |
@@ -97,11 +98,19 @@ Put your project URL and publishable key in `supabase/supabase-config.js`. Never
 
 ### 4. AI suggestions
 
-Deploy the Edge Function in `supabase/functions/suggest-trip-name` and add the secret `GEMINI_API_KEY` under **Edge Functions → Secrets**. You can set `GEMINI_MODEL` to choose the model.
+Trip name and tagline suggestions use Gemini. Deploy the Edge Function in `supabase/functions/suggest-trip-name` and add the secret `GEMINI_API_KEY` under **Edge Functions → Secrets**. You can set `GEMINI_MODEL` to choose the model.
 
 ```
 supabase functions deploy suggest-trip-name
 ```
+
+Overview's **For you** destination picks use Groq. Add `GROQ_API_KEY` under **Edge Functions → Secrets**, then deploy:
+
+```
+supabase functions deploy suggest-destinations
+```
+
+The function uses `openai/gpt-oss-120b` and falls back to `openai/gpt-oss-20b`. Set `GROQ_MODEL` to override the primary model.
 
 ### 5. More places in Where to Go (free)
 
@@ -157,7 +166,7 @@ supabase/
   schema.sql            tables, columns and security policies
   migrations/           changes to run after schema.sql
   supabase-config.js    Supabase connection, remember me, sign-in providers
-  functions/            Gemini Edge Function
+  functions/            Gemini and Groq Edge Functions
 docs/TEST-PLAN.md       manual test cases
 ```
 

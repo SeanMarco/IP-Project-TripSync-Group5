@@ -46,7 +46,11 @@ Include at least one place in the Philippines or Southeast Asia.
 For each, write a tagline of at most 8 words saying why it is worth going in ${month}.
 Reply only with JSON in this format: {"destinations": [{"name": "...", "country": "...", "tagline": "..."}]}`;
 
-  const models = [Deno.env.get("GROQ_MODEL") ?? "llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+  const models = [...new Set([
+    Deno.env.get("GROQ_MODEL") || "openai/gpt-oss-120b",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+  ])];
   let res: Response | null = null;
   for (const model of models) {
     res = await fetch("https://api.groq.com/openai/v1/chat/completions", {

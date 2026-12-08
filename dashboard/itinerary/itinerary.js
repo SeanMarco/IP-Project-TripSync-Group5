@@ -171,7 +171,7 @@
         const n = stops.indexOf(st) + 1;
         L.marker([point(st).lat, point(st).lng], { title: st.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${n}</span>`, iconSize: [26, 26] }) }).addTo(sideLayer);
       });
-      if (pts.length > 1) L.polyline(pts.map((st) => [point(st).lat, point(st).lng]), { color: '#FF6B5B', weight: 5, dashArray: '2 12', lineCap: 'round' }).addTo(sideLayer);
+      if (pts.length > 1) L.polyline(pts.map((st) => [point(st).lat, point(st).lng]), { color: '#FF6B5B', weight: 5, lineCap: 'round', lineJoin: 'round' }).addTo(sideLayer);
       if (pts.length) sideMap.fitBounds(pts.map((st) => [point(st).lat, point(st).lng]), { padding: [30, 30], maxZoom: 15 });
       else if (c) sideMap.setView([c.lat, c.lng], 12);
       setTimeout(() => sideMap.invalidateSize(), 50);
@@ -633,7 +633,7 @@
       $('#route-result').textContent = `${legKm(a, b).toFixed(1)} km in a straight line. The routing service didn't answer, so try again in a minute for turn-by-turn directions.`;
       return;
     }
-    L.polyline(r.line, { color: '#FF6B5B', weight: 5, opacity: 0.9, dashArray: '2 12', lineCap: 'round' }).addTo(routeLayer);
+    L.polyline(r.line, { color: '#FF6B5B', weight: 5, opacity: 0.9, lineCap: 'round', lineJoin: 'round' }).addTo(routeLayer);
     routeMap.fitBounds(r.line, { padding: [30, 30] });
     const how = { foot: 'walk', bike: 'bike ride', car: 'drive' }[profile];
     $('#route-result').innerHTML = `<b>${esc(from.name)} → ${esc(to.name)}</b>: about <b>${r.km.toFixed(1)} km</b>, ${humanMinutes(Math.max(1, Math.round(r.minutes)))} ${how}. OpenStreetMap estimate, no live traffic.`;

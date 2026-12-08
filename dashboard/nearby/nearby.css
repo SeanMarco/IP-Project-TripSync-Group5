@@ -25,7 +25,6 @@
 
 .near-map{height:340px;border-radius:14px;border:1px solid var(--line);overflow:hidden}
 .near-map[hidden]{display:none}
-.near-pin span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue);border:2px solid #fff;color:#fff;font:800 11px 'Plus Jakarta Sans',sans-serif;box-shadow:0 3px 8px rgba(8,40,66,.35)}
 
 .near-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 14px}
 .near-toolbar h2{margin:0;font:800 20px 'Plus Jakarta Sans',sans-serif;letter-spacing:-.4px}

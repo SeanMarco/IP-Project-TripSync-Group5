@@ -133,7 +133,8 @@ body,.sidebar,.panel,.stat-card,.featured-trip,.mini-trip{transition:background 
 
 /* Free map (Leaflet) */
 .map-box.leaflet-container{z-index:0;font:inherit}
-.leaflet-marker-icon.near-pin{display:grid!important;place-items:center;box-sizing:border-box;border:2px solid #fff!important;border-radius:50%;background:var(--blue)!important;color:#fff;font:800 11px 'Plus Jakarta Sans',sans-serif;box-shadow:0 3px 8px rgba(8,40,66,.35)}
+.leaflet-marker-icon.near-pin{background:transparent!important;border:0!important;box-shadow:none!important}
+.leaflet-marker-icon.near-pin span{display:grid;place-items:center;box-sizing:border-box;width:26px;height:26px;border:2px solid #fff;border-radius:50%;background:var(--blue);color:#fff;font:800 11px 'Plus Jakarta Sans',sans-serif;box-shadow:0 3px 8px rgba(8,40,66,.35)}
 .leaflet-control-attribution{font-size:9px}
 [data-theme="dark"] .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 [data-theme="dark"] .leaflet-control-zoom a,[data-theme="dark"] .leaflet-control-attribution{background:var(--surface);color:var(--muted);border-color:var(--line)}

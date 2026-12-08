@@ -159,15 +159,15 @@ const TravelAPI = (() => {
   };
   const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
-  const overpass = async (query) => {
-    for (let round = 0; round < 2; round++) {
-      for (const url of OVERPASS_URLS) {
-        const res = await timedFetch(url, { method: 'POST', body: new URLSearchParams({ data: `[out:json][timeout:25];${query}` }) }, 28000).catch(() => null);
-        if (res?.ok) return (await res.json()).elements || [];
-      }
-      await new Promise((r) => setTimeout(r, 1500));
-    }
-    throw new Error('Overpass unavailable');
+  const overpass = (query) => {
+    const body = new URLSearchParams({ data: `[out:json][timeout:10];${query}` });
+    return Promise.any(OVERPASS_URLS.map(async (url) => {
+      const res = await timedFetch(url, { method: 'POST', body }, 12000);
+      if (!res.ok) throw new Error('Bad response');
+      const data = await res.json();
+      if (data.remark) throw new Error(data.remark);
+      return data.elements || [];
+    })).catch(() => { throw new Error('Overpass unavailable'); });
   };
 
   const address = (t) => [[t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' '), t['addr:city'] || t['addr:suburb']].filter(Boolean).join(', ');

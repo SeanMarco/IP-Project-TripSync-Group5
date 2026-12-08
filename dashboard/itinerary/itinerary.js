@@ -144,9 +144,16 @@
 
   async function renderSide() {
     if (!trip || !focusDay) return;
+    const tripId = trip.id;
     const date = focusDay;
     const stops = dayStops(date);
     const pts = stops.filter(hasPoint);
+    let c = centerPoint();
+    if (!c) {
+      const place = await TravelAPI.geocode(trip.destination, trip.country || '');
+      if (trip?.id !== tripId || focusDay !== date) return;
+      c = place ? { lat: place.lat, lng: place.lng } : null;
+    }
     $('#side-day-title').textContent = `Day ${dayNumber(date)} · ${dayLabel(date)}`;
     $('#side-route').disabled = stops.length < 2;
     $('#side-map-note').textContent = !stops.length ? 'Add activities with a place to see them on the map.'
@@ -154,7 +161,7 @@
 
     if (typeof L !== 'undefined') {
       if (!sideMap) {
-        sideMap = L.map('side-map', { scrollWheelZoom: false, zoomControl: false }).setView([12, 122], 4);
+        sideMap = L.map('side-map', { scrollWheelZoom: false, zoomControl: false }).setView([0, 0], 2);
         TravelAPI.addBaseMap(sideMap);
         TS.expandableMap(sideMap, $('#side-map'));
         sideLayer = L.layerGroup().addTo(sideMap);
@@ -165,7 +172,6 @@
         L.marker([point(st).lat, point(st).lng], { title: st.name, icon: L.divIcon({ className: 'near-pin', html: `<span>${n}</span>`, iconSize: [26, 26] }) }).addTo(sideLayer);
       });
       if (pts.length > 1) L.polyline(pts.map((st) => [point(st).lat, point(st).lng]), { color: '#FF6B5B', weight: 5, dashArray: '2 12', lineCap: 'round' }).addTo(sideLayer);
-      const c = centerPoint();
       if (pts.length) sideMap.fitBounds(pts.map((st) => [point(st).lat, point(st).lng]), { padding: [30, 30], maxZoom: 15 });
       else if (c) sideMap.setView([c.lat, c.lng], 12);
       setTimeout(() => sideMap.invalidateSize(), 50);
@@ -176,7 +182,6 @@
       ? `<strong>${esc(night.name)}</strong>${night.address ? `<small>${esc(night.address)}</small>` : ''}<div class="side-dates"><span><small>Check-in</small>${dayLabel(night.check_in)}</span><span><small>Check-out</small>${dayLabel(night.check_out)}</span></div>`
       : `<small>No stay for this night.</small><button class="text-link link-button" type="button" data-stay-on="${date}">＋ Add stay</button>`;
 
-    const c = centerPoint();
     const near = c ? saved.filter((p) => p.latitude != null).map((p) => ({ ...p, km: legKm(c, { lat: Number(p.latitude), lng: Number(p.longitude) }) })).filter((p) => p.km <= 30).sort((a, b) => a.km - b.km).slice(0, 4) : [];
     $('#side-saved').innerHTML = near.length
       ? near.map((p) => `<span>${esc(p.name)} · ${p.km < 1 ? '<1' : Math.round(p.km)} km</span>`).join('')
